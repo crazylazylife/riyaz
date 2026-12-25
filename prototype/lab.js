@@ -38,7 +38,7 @@ function stop(){
   url=null; source?.disconnect(); source=analyser=null
   audio?.close(); audio=null
   el('transport').style.display='none'; ctx.clearRect(0,0,canvas.width,canvas.height)
-  say('Stopped. Choose an input to begin.')
+  el('report').textContent='No active input.';say('Stopped. Choose an input to begin.')
 }
 async function start(mode,file){
   stop(); startedAt=performance.now(); const token=generation

@@ -58,3 +58,7 @@ Use the [shared v1 schema, fixtures and agent interface](../contracts/README.md)
 - [ ] Public repository, clear setup, live HTTPS link, accessible demo and separate final submission confirmed.
 
 **After the hackathon** — Validate across flute sizes, left/right orientations, skin tones and lighting. Expand Sargam, intervals and original call-and-response drills. Add teacher-authored lesson review before introducing new instruments.
+
+## Sarvam Vision feasibility · Dec 25
+
+[Sarvam Vision](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-vision) powers Document AI for PDFs, scans and structured extraction. No documented live hand-landmark or instrument-pose output. A future use is digitising teacher-authored text and tables with human review. The [v2 chat API](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) separately lists image-capable hosted models such as gemma4 and glm5.3-flash. An opt-in comparison on consented, cropped still images could test coarse feedback. Check entitlement, latency, cost and agreement with independent labels first. The current v1 coaching contract sends no images. No remote vision inference was attempted.

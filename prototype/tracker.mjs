@@ -23,7 +23,7 @@ function template({g,width},[x,y],radius){
   return {offsets,weights:values.map(v=>(v-mean)/norm),radius}
 }
 function match({g,width,height},[x,y],{offsets,weights,radius},range){
-  let best=-1,at
+  let best=-1,rank=-Infinity,at
   function scan(cx,cy,r,step){
     for(let j=Math.max(radius,cy-r);j<=Math.min(height-radius-1,cy+r);j+=step)
       for(let i=Math.max(radius,cx-r);i<=Math.min(width-radius-1,cx+r);i+=step){
@@ -33,10 +33,11 @@ function match({g,width,height},[x,y],{offsets,weights,radius},range){
           sum+=val;sq+=val*val;dot+=val*weights[k]
         }
         const score=dot/Math.sqrt(Math.max(1,sq-sum*sum/weights.length))
-        if(score>best){best=score;at=[i,j]}
+        const merit=score-.22*Math.hypot(i-x,j-y)/range
+        if(merit>rank){rank=merit;best=score;at=[i,j]}
       }
   }
-  scan(x,y,range,3);if(at)scan(...at,3,1)
+  scan(x,y,range,2);if(at)scan(...at,3,1)
   return {at,score:best}
 }
 export function calibrate(frame,points){
@@ -63,6 +64,7 @@ export function calibrate(frame,points){
   }
 }
 function segment(p,a,b){
+  if(dist(a,b)<1)return dist(p,b)
   const [u]=project(p,[a,b],[[0,0],[1,0]])
   const t=Math.min(1,Math.max(0,u))
   return dist(p,[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])
@@ -88,6 +90,24 @@ export function classify(frame,holes,hands){
   })
   for(const {i,f} of candidates.sort((a,b)=>a.d-b.d)){
     if(!taken.has(f)&&states[i]==='?'){states[i]='●';taken.add(f)}
+  }
+  // A raised fingertip above its usual slot can expose a hole turned away from the lens.
+  // Only use the three playing fingers, never the supporting little finger.
+  const axis=[holes[0],holes[5]], length=dist(...axis)
+  const lifts=[]
+  for(const [i,p] of holes.entries()){
+    if(states[i]!=='?')continue
+    const s=Math.min(...holes.map((q,j)=>i===j?Infinity:dist(q,p)))
+    if(fingers.some(([a,b])=>segment(p,a,b)<.55*s))continue
+    for(const [f,[a,b]] of fingers.entries()){
+      if(f%4===3||taken.has(f))continue
+      const [u,v]=project(b,[p,[p[0]+axis[1][0]-axis[0][0],p[1]+axis[1][1]-axis[0][1]]],[[0,0],[length,0]])
+      if(Math.abs(u)<.5*s&&Math.abs(v)<1.9*s&&b[1]<p[1]-.45*s&&a[1]<p[1]-.3*s)
+        lifts.push({i,f,d:Math.abs(u)/s})
+    }
+  }
+  for(const {i,f} of lifts.sort((a,b)=>a.d-b.d)){
+    if(!taken.has(f)&&states[i]==='?'){states[i]='○';taken.add(f)}
   }
   return states
 }

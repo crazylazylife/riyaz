@@ -32,3 +32,8 @@ test('known contact, open aperture, unknowns and local frame format',()=>{
   const states=classify(f,holes,[hand])
   assert.deepEqual(frame(15,0,{hands:[hand]},{states}),{version:1,type:'frame',timeMs:15,pitchHz:null,tracking:'partial',holes:'10????',hands:1})
 })
+test('a raised index over the slot indicates open, support finger alone does not',()=>{
+  const hand=Array.from({length:21},(_,i)=>[i,0])
+  hand[7]=[90,56];hand[8]=[90,65];hand[19]=[130,55];hand[20]=[130,66]
+  assert.deepEqual(classify(scene(ref),holes,[hand]),['○','?','?','?','?','?'])
+})

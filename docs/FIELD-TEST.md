@@ -60,3 +60,22 @@ For each real attempt record take ID, time, target, observed ground truth, estim
 The second lesson supplied a short system playback sample. Ran the prototype frequency function on 24 kHz mono, 4096-sample windows every 2000 samples, with its three-reading stability and median filter. Compared against the strongest bin of a Hann-windowed, zero-padded 65536-point FFT on the same samples. In the later portion of the capture (7.4 s onward), 58 of 59 stable readings agreed within 35 cents rounded to the nearest cent. The first three sustained groups there had median estimates of 524.0, 592.9 and 664.9 Hz. With C5 as the provisional Sa, these are consistent with Sa, Re and Ga. The tonic is inferred. Browser buffering prevents exact frame-to-sample synchronisation.
 
 This measures agreement between algorithms on overlapping windows, excluding abstentions. Harmonics can dominate the spectrum. Across the full mixed capture, 65 of 84 stable readings agreed. Speech also produced readings. No labelled accuracy, physical microphone performance or combined video/audio pass can be inferred. Next test tracking relative to the tube before scoring finger placement, and reject speech during instrumental grading. No lesson audio or video is included in the repo.
+
+## Dec 25 · Dynamic tracking replay, v2
+
+Used visible browser frames in the local still-frame inspector. No tutorial media was committed or sent to a model API. This is a feasibility check on selected, correlated frames. It does not establish accuracy on unseen students or live webcam throughput.
+
+- [First lesson at 1:29](https://www.youtube.com/watch?v=BQkrHLE3hRY&t=89s) — MediaPipe saw two hands. The flute is angled away from the mouth during a demonstration. Excluded from the playing set. The second clip’s calibration did not transfer, as expected.
+- [Second lesson around 4:18–4:24](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=258s) — The teacher faces the camera with the instrument at the mouth. Freeze once. In the 900 × 565 browser capture the approximate band centres were (574,235) and (417,277). The six estimated positions were (551,236), (533,240), (517,244), (491,251), (478,254), (456,260). Some holes were hidden. The playing fingers informed initial calibration. No per-frame re-marking. A separate lowered-instrument example was excluded.
+- Replay 20 subsequent browser snapshots in order. Browser buffering can repeat a pose. Two hands appeared in 17 frames. A face check withheld one result and the band/geometry checks withheld seven. Of 12 frames with at least one estimate, nine were partial and three complete. Full estimates increased from two to three after adding a raised-finger check and a movement penalty in band matching. Both iterations used the same sequence.
+
+Raw estimates from the final pass, near-to-far, excluding calibration. 1 = likely covered, 0 = likely open, ? = abstain.
+
+```
+01–05   ?????? ?????? ?????? 101?00 1?1?00
+06–10   ?????? 101??1 1?1??? ????11 ??????
+11–15   11?111 ?????? 111111 111111 ??????
+16–20   111?1? 11110? 111100 ?111?0 ??????
+```
+
+Frames 13 and 14 show essentially the same apparent all-down pose. Frame 18 shows two distal fingers raised. These are plausible visual matches. No independent six-hole ground truth or airtight seal is available. A raised finger can still project onto a hole. The calibration pose itself produced a possible false contact at hole 4. Keep visionVerified false. The tracker has not passed the 24/30 independent holds gate. Next collect labelled holds with visible bands and two camera distances. Reject roll and test true overhead cuts independently. The face and mouth checks are heuristics, not viewpoint classification.
