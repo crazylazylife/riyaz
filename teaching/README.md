@@ -63,6 +63,6 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz}
 
 ## Not yet verified
 
-No live Sarvam call, real flute, real guitar or real microphone has been tested. Voices have not been heard. Native speakers have not reviewed the text. Corrections use pitch and hold time only and ignore finger estimates. The practice hook has been tried with simulated results only.
+Live Sarvam speech was checked in all six voices, and live corrections once each in English, Hindi and Bengali (25 Dec 2026). No real flute, guitar or microphone has been tested. Native speakers have not reviewed the text. Corrections use pitch and hold time only and ignore finger estimates. The practice hook has been tried with simulated results only.
 
 Design notes and references are in [docs/DESIGN.md](docs/DESIGN.md).

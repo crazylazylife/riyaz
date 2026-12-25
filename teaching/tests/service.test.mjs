@@ -1,4 +1,5 @@
 import {after, test} from 'node:test'
+import {pickVoice} from '../src/voices.mjs'
 import assert from 'node:assert/strict'
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -38,6 +39,10 @@ async function start({key = '', send, data = folder(), ...options} = {}) {
     fetch(base + path, {method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body)})
   return {...s, base, post, data}
 }
+
+test('the chosen guru voices are the defaults', () => {
+  assert.deepEqual(['en-IN', 'hi-IN', 'bn-IN'].map(l => pickVoice(l)), ['aparna_en_edtech', 'shruti_hi_edtech', 'roopa_bn_conversational'])
+})
 
 test('without a key both fixtures get a valid prepared cue and nothing is spent', async () => {
   const s = await start()

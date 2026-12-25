@@ -1,5 +1,5 @@
 // Bulbul v4 Flash personas tagged for each language. The first is the default.
-// Aparna is Sarvam's documented tutor pick for English. The rest need a listening check: npm run prepare-content audition
+// Aparna, Shruti and Roopa were chosen by ear on 25 Dec 2026. The other languages still need a listening check: npm run prepare-content audition
 export const VOICES = {
   'en-IN': {language: 'English', script: 'Latin', label: 'English', voices: ['aparna_en_edtech', 'kalpit_en_edtech']},
   'hi-IN': {language: 'Hindi', script: 'Devanagari', label: 'हिन्दी', voices: ['shruti_hi_edtech', 'ratan_hi_documentary']},
