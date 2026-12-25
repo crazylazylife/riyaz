@@ -9,8 +9,9 @@ import {VOICES, pickVoice} from './src/voices.mjs'
 
 const path = p => fileURLToPath(new URL(p, import.meta.url))
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.wasm': 'application/wasm', '.svg': 'image/svg+xml'}
-const MOUNTS = [['/prototype/', path('../prototype/')], ['/app/', path('../app/')], ['/', path('./web/')]]
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2'}
+// Only this module's own files. Camera lab and app routes belong to integration.
+const MOUNTS = [['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
 const MAX_BODY = 8192
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 
@@ -25,7 +26,8 @@ async function body(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'Invalid JSON') }
 }
 
-export function createApp({speech, coach, budget, sarvam}, {perMinute = 40, now = Date.now} = {}) {
+// A plain (req, res) handler, so the main app can mount /tutorial/ and /api/ on its own origin.
+export function createHandler({speech, coach, budget, sarvam}, {perMinute = 40, now = Date.now} = {}) {
   let recent = []
   const limitRate = () => {
     const t = now()
@@ -78,22 +80,24 @@ export function createApp({speech, coach, budget, sarvam}, {perMinute = 40, now 
       const t = content(l)
       return json({...lesson, steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
-    if (url.pathname === '/api/v1/usage') {
+    if (url.pathname === '/api/tutor/usage') {
       const s = budget.read()
       return json({sarvam: sarvam.ready() ? 'on' : 'off', spent: s.total, kinds: s.kinds, leftToday: budget.left()})
     }
     if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found')
 
-    const [prefix, root] = MOUNTS.find(([p]) => url.pathname.startsWith(p))
+    if (url.pathname === '/' || url.pathname === '/tutorial') { res.writeHead(302, {Location: '/tutorial/'}); return res.end() }
+    const [prefix, root] = MOUNTS.find(([p]) => url.pathname.startsWith(p)) || []
+    if (!prefix) throw new HttpError(404, 'Not found')
     const rest = decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html'
     const file = normalize(join(root, rest.endsWith('/') ? rest + 'index.html' : rest))
-    if (!file.startsWith(normalize(root)) || rest.split(/[\\/]/).some(p => p.startsWith('.')) || !(TYPES[extname(file)] || /\.(task|tflite)$/.test(file))) throw new HttpError(404, 'Not found')
+    if (!file.startsWith(normalize(root)) || rest.split(/[\\/]/).some(p => p.startsWith('.')) || !TYPES[extname(file)]) throw new HttpError(404, 'Not found')
     let data
     try { data = await readFile(file) } catch { throw new HttpError(404, 'Not found') }
-    res.writeHead(200, {'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'})
+    res.writeHead(200, {'Content-Type': TYPES[extname(file)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'})
     res.end(data)
   }
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     try { await route(req, res, new URL(req.url, 'http://localhost')) } catch (e) {
       const status = e.status || (e instanceof URIError || e instanceof TypeError ? 400 : 500)
       if (status === 500) console.error(e)
@@ -101,15 +105,15 @@ export function createApp({speech, coach, budget, sarvam}, {perMinute = 40, now 
       res.writeHead(status, {'Content-Type': 'application/json', Connection: status === 413 ? 'close' : 'keep-alive'})
       res.end(JSON.stringify({error: status === 500 ? 'Internal error' : e.message}))
     }
-  })
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   loadEnv()
   const s = services({log: m => console.warn(m)})
   const port = Number(process.env.PORT) || 8787, host = process.env.HOST || '127.0.0.1'
-  createApp(s).listen(port, host, () => {
-    console.log(`Riyaz tutorial on http://${host}:${port}`)
+  createServer(createHandler(s)).listen(port, host, () => {
+    console.log(`Riyaz tutorial on http://${host}:${port}/tutorial/`)
     console.log(s.sarvam.ready() ? `Sarvam on. ${s.budget.left()} credits left today.` : 'Sarvam off. Lessons run with on-screen text and prepared corrections.')
   })
 }

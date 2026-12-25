@@ -46,4 +46,4 @@ English, Hindi and Bengali are written by hand. Tamil, Telugu, Kannada, Malayala
 
 ## Not in this module
 
-Camera, microphone capture and hole detection belong to vision. Fingering is never claimed in a correction while visionVerified is false. The page's attempt grader is a stand-in until integration supplies one. Voice questions with Saaras, chords, songs and accounts are later work.
+Camera, microphone, measurement, grading, coach requests and app routing belong to vision and integration. The tutorial asks for one attempt at a time through a single hook and shows the result. Fingering is never claimed in a correction while visionVerified is false. Voice questions with Saaras, chords, songs and accounts are later work.

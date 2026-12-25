@@ -7,7 +7,8 @@ import {Budget} from '../src/budget.mjs'
 import {assess, checkReply} from '../src/coach.mjs'
 import {services} from '../src/setup.mjs'
 import {validCue} from '../src/validate.mjs'
-import {createApp} from '../server.mjs'
+import {createServer} from 'node:http'
+import {createHandler} from '../server.mjs'
 
 const examples = JSON.parse(readFileSync(new URL('../../contracts/v1/examples.json', import.meta.url)))
 const cleanup = []
@@ -29,7 +30,7 @@ function upstream({reply = () => ({verdict: 'low', action: 'replay', text: 'I he
 }
 async function start({key = '', send, data = folder(), ...options} = {}) {
   const s = services({key, send, data})
-  const server = createApp(s, options)
+  const server = createServer(createHandler(s, options))
   await new Promise(r => server.listen(0, '127.0.0.1', r))
   cleanup.push(() => server.close())
   const base = 'http://127.0.0.1:' + server.address().port
@@ -129,11 +130,11 @@ test('assessment names what was heard without guessing why', () => {
 })
 test('pages are served, private files and unknown speech are not', async () => {
   const s = await start({key: 'secret-key', send: upstream().send})
-  for (const p of ['/', '/tutor.mjs', '/app/coach.mjs', '/prototype/index.html', '/prototype/']) assert.equal((await fetch(s.base + p)).status, 200, p)
-  for (const p of ['/.env', '/%2e%2e/.env', '/..%2fpackage.json', '/app/..%2f..%2fpackage.json', '/api/v1/speech/' + 'a'.repeat(32), '/api/v1/speech/..%2fx']) assert.equal((await fetch(s.base + p)).status, 404, p)
+  for (const p of ['/', '/tutorial/', '/tutorial/tutor.mjs', '/tutorial/fonts/tiro-bangla/files/tiro-bangla-bengali-400-normal.woff2']) assert.equal((await fetch(s.base + p)).status, 200, p)
+  for (const p of ['/tutorial/.env', '/tutorial/..%2fpackage.json', '/tutorial/..%2f.env', '/tutorial/fonts/..%2f..%2fpackage.json', '/prototype/index.html', '/app/coach.mjs', '/api/v1/speech/' + 'a'.repeat(32), '/api/v1/speech/..%2fx']) assert.equal((await fetch(s.base + p)).status, 404, p)
   const lesson = await (await fetch(s.base + '/api/tutor/lessons/bansuri-sa-01?locale=hi-IN&saHz=440')).json()
   assert.match(lesson.steps[0].speechUrl, /^\/api\/v1\/speech\//)
   assert.equal((await fetch(s.base + '/api/tutor/lessons/bansuri-sa-01?locale=hi-IN')).status, 400)
-  const usage = await (await fetch(s.base + '/api/v1/usage')).text()
+  const usage = await (await fetch(s.base + '/api/tutor/usage')).text()
   assert.ok(!usage.includes('secret'))
 })

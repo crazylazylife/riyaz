@@ -1,51 +1,48 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ad2d1c">
 <title>Riyaz · First lessons</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/tiro-devanagari-hindi/index.css"><link rel="stylesheet" href="fonts/tiro-bangla/index.css">
+<link rel="stylesheet" href="fonts/tiro-tamil/index.css"><link rel="stylesheet" href="fonts/tiro-telugu/index.css">
+<link rel="stylesheet" href="fonts/tiro-kannada/index.css"><link rel="stylesheet" href="fonts/tiro-gurmukhi/index.css">
 <link rel="stylesheet" href="style.css">
-<header><button class="brand" id="home">Riyaz</button><p id="where"></p></header>
+<header><button id="home">Riyaz</button><button id="where" hidden></button><p id="problem" role="alert"></p></header>
 
 <main id="setup">
-  <h1>Learn your first notes with a guru beside you</h1>
+  <h1>Sit down with your guru. Which instrument is in your hands?</h1>
   <form id="choices">
-    <fieldset><legend>Instrument</legend>
-      <label><input type="radio" name="instrument" value="bansuri" checked><span>Bansuri</span></label>
-      <label><input type="radio" name="instrument" value="guitar"><span>Guitar</span></label>
-    </fieldset>
-    <fieldset id="languages"><legend>Language</legend></fieldset>
-    <fieldset id="voices"><legend>Voice</legend></fieldset>
-    <fieldset id="tonic"><legend>Which Sa does your flute play?</legend>
-      <select id="sa" aria-label="Flute key">
-        <option value="">Choose the key printed on your flute</option>
-        <option value="523.25">C, medium size</option><option value="440">A</option><option value="392">G</option><option value="329.63">E, bass</option>
-        <option value="own">Another key, I know the frequency</option>
-      </select>
-      <input id="ownSa" type="number" min="150" max="1000" step="any" placeholder="Sa in Hz" aria-label="Sa in hertz" hidden>
-      <p class="hint">The flute must be a six-hole bansuri. If you are unsure, play Sa into any tuner app and enter its frequency.</p>
-    </fieldset>
-    <button class="primary">Show lessons</button>
+    <div class="painting" id="instruments" role="radiogroup" aria-label="Instrument">
+      <label class="ground-1"><input type="radio" name="instrument" value="bansuri" checked><span class="art" id="artBansuri"></span><b>Bansuri</b></label>
+      <label class="ground-2"><input type="radio" name="instrument" value="guitar"><span class="art" id="artGuitar"></span><b>Guitar</b></label>
+    </div>
+    <div class="border">
+      <fieldset id="languages"><legend>Guru speaks</legend></fieldset>
+      <fieldset id="voices"><legend>Voice</legend></fieldset>
+      <fieldset id="tonic"><legend><label for="sa">Key printed on your six-hole flute</label></legend>
+        <select id="sa">
+          <option value="">Choose a key</option>
+          <option value="523.25">C, medium size</option><option value="440">A</option><option value="392">G</option><option value="329.63">E, bass</option>
+          <option value="own">Not listed, enter Sa in Hz</option>
+        </select>
+        <input id="ownSa" type="number" min="150" max="1000" step="any" placeholder="From a tuner app" aria-label="Sa in hertz" hidden>
+      </fieldset>
+      <button class="primary">Begin</button>
+    </div>
   </form>
 </main>
 
-<main id="path" hidden><ol id="lessons"></ol></main>
+<main id="path" hidden><h1 id="pathTitle"></h1><ol id="lessons"></ol></main>
 
 <main id="lesson" hidden>
-  <ol id="steps" aria-label="Lesson steps"></ol>
-  <section id="stage">
-    <p id="say" aria-live="polite"></p>
-    <p id="quiet" class="hint" hidden></p>
-    <div id="diagram"></div>
-    <div id="practice" hidden>
-      <p id="phrase"></p>
-      <div id="needle" aria-hidden="true"><i></i><b></b></div>
-      <p id="heard" role="status"></p>
-    </div>
+  <ol id="steps"></ol>
+  <p id="say" aria-live="polite"></p>
+  <section class="painting" id="painting">
+    <div id="scene"></div>
+    <div id="sky" hidden aria-hidden="true"><i></i><b></b></div>
+    <ol id="garland" hidden></ol>
   </section>
-  <nav id="controls"></nav>
-  <details id="ear"><summary id="micTitle"></summary>
-    <p class="hint" id="micHint"></p>
-    <div id="lab"></div>
-  </details>
+  <footer><p id="note" role="status"></p><nav id="controls"></nav></footer>
 </main>
 <script type="module" src="tutor.mjs"></script>
 </html>

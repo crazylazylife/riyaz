@@ -80,7 +80,5 @@
   "ui.open": "open",
   "ui.thick": "thick",
   "ui.thin": "thin",
-  "ui.noVoice": "Voice is unavailable, so read along.",
-  "ui.mic": "Let the guru listen (microphone)",
-  "ui.micHint": "Choose “Mic only” below and allow the microphone. Sound is measured on this computer and never uploaded. Without it, you judge each note by ear."
+  "ui.noVoice": "Voice is unavailable, so read along."
 }

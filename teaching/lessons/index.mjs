@@ -72,7 +72,8 @@ export function target(instrument, note, holdMs, saHz) {
 export function catalog(instrument, locale) {
   const t = content(locale)
   return LESSONS.filter(l => l.instrument === instrument)
-    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], notes: [...new Set(l.notes)]}))
+    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], notes: l.phrase ? l.notes : [...new Set(l.notes)],
+      noteNames: Object.fromEntries(l.notes.map(n => [n, t['note.' + n]]))}))
 }
 
 // saHz is the learner's own Sa. It has no default so a graded flute lesson cannot assume C.
