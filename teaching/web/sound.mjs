@@ -1,0 +1,72 @@
+// Reference notes are made in the browser, so practice costs no credits. Voice comes from the server.
+let ctx
+const context = () => { ctx ??= new AudioContext(); ctx.resume(); return ctx }
+export const unlock = context
+let voice = null, notes = []
+
+export function hush() {
+  if (voice) { voice.pause(); voice.done(); voice = null }
+  notes.forEach(n => { try { n.stop() } catch {} })
+  notes = []
+}
+// Resolves true if the line was heard, false if speech is unavailable.
+export function speak(url) {
+  hush()
+  if (!url) return Promise.resolve(false)
+  return new Promise(resolve => {
+    const a = new Audio(url)
+    a.done = () => resolve(true)
+    a.onended = () => { if (voice === a) voice = null; resolve(true) }
+    a.onerror = () => { if (voice === a) voice = null; resolve(false) }
+    voice = a
+    a.play().catch(() => resolve(false))
+  })
+}
+function flute(c, hz, at, seconds) {
+  const out = c.createGain()
+  out.gain.setValueAtTime(0, at)
+  out.gain.linearRampToValueAtTime(0.28, at + 0.09)
+  out.gain.setValueAtTime(0.28, at + seconds - 0.12)
+  out.gain.linearRampToValueAtTime(0, at + seconds)
+  out.connect(c.destination)
+  for (const [multiple, level] of [[1, 1], [2, 0.22], [3, 0.07]]) {
+    const o = c.createOscillator(), g = c.createGain()
+    o.frequency.value = hz * multiple
+    g.gain.value = level
+    o.connect(g).connect(out)
+    o.start(at); o.stop(at + seconds)
+    notes.push(o)
+  }
+}
+function pluck(c, hz, at, seconds) {
+  // Karplus-Strong string, rendered at a rate that keeps the loop length whole, so it stays in tune.
+  const period = Math.round(c.sampleRate / hz - 0.5), rate = hz * (period + 0.5)
+  const data = new Float32Array(Math.ceil(rate * seconds))
+  for (let i = 0; i < period; i++) data[i] = Math.random() * 2 - 1
+  for (let i = period + 1; i < data.length; i++) data[i] = 0.498 * (data[i - period] + data[i - period - 1])
+  const fade = Math.floor(rate * 0.05)
+  for (let i = 0; i < fade; i++) data[data.length - 1 - i] *= i / fade
+  const buffer = c.createBuffer(1, data.length, Math.min(96000, Math.max(8000, rate)))
+  buffer.copyToChannel(data, 0)
+  const s = c.createBufferSource(), g = c.createGain()
+  s.buffer = buffer; g.gain.value = 0.5
+  s.connect(g).connect(c.destination)
+  s.start(at)
+  notes.push(s)
+}
+export function playNotes(instrument, sequence, onNote = () => {}) {
+  hush()
+  const c = context(), make = instrument === 'guitar' ? pluck : flute
+  let at = c.currentTime + 0.05
+  const mine = sequence.map(({hz, seconds}, i) => {
+    make(c, hz, at, seconds)
+    const wait = (at - c.currentTime) * 1000
+    at += seconds + 0.06
+    return setTimeout(() => onNote(i), wait)
+  })
+  const batch = notes
+  return new Promise(resolve => {
+    const end = setTimeout(() => resolve(true), (at - c.currentTime) * 1000 + 150)
+    batch[0].addEventListener('ended', () => { if (notes !== batch) { mine.forEach(clearTimeout); clearTimeout(end); resolve(false) } })
+  })
+}

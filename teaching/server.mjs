@@ -1,0 +1,115 @@
+import {createServer} from 'node:http'
+import {readFile} from 'node:fs/promises'
+import {fileURLToPath, pathToFileURL} from 'node:url'
+import {extname, join, normalize} from 'node:path'
+import {buildLesson, catalog, content, hasContent} from './lessons/index.mjs'
+import {loadEnv, services} from './src/setup.mjs'
+import {validAttempt, validTutorAttempt} from './src/validate.mjs'
+import {VOICES, pickVoice} from './src/voices.mjs'
+
+const path = p => fileURLToPath(new URL(p, import.meta.url))
+const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm', '.svg': 'image/svg+xml'}
+const MOUNTS = [['/prototype/', path('../prototype/')], ['/app/', path('../app/')], ['/', path('./web/')]]
+const MAX_BODY = 8192
+class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
+
+async function body(req) {
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send application/json')
+  const chunks = []
+  let size = 0
+  for await (const c of req) {
+    if ((size += c.length) > MAX_BODY) throw new HttpError(413, 'Request too large')
+    chunks.push(c)
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'Invalid JSON') }
+}
+
+export function createApp({speech, coach, budget, sarvam}, {perMinute = 40, now = Date.now} = {}) {
+  let recent = []
+  const limitRate = () => {
+    const t = now()
+    recent = recent.filter(x => t - x < 60000)
+    if (recent.length >= perMinute) throw new HttpError(429, 'Too many attempts, wait a moment')
+    recent.push(t)
+  }
+  const locale = q => {
+    const l = q.get('locale') || 'en-IN'
+    if (!VOICES[l] || !hasContent(l)) throw new HttpError(404, 'No lessons in this language')
+    return l
+  }
+  async function route(req, res, url) {
+    const q = url.searchParams, json = (value, status = 200) => {
+      res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'})
+      res.end(JSON.stringify(value))
+    }
+    // /api/v1/coach is the shared contract. /api/tutor/coach takes the same message in every tutorial language.
+    if (url.pathname === '/api/v1/coach' || url.pathname === '/api/tutor/coach') {
+      if (req.method !== 'POST') throw new HttpError(405, 'Use POST')
+      const attempt = await body(req)
+      const valid = url.pathname.includes('tutor') ? validTutorAttempt : validAttempt
+      if (!valid(attempt)) throw new HttpError(400, 'Attempt does not match the v1 contract')
+      limitRate()
+      return json(await coach.cue(attempt, q.get('voice')))
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Use GET')
+    if (url.pathname.startsWith('/api/v1/speech/')) {
+      let audio
+      try { audio = await speech.get(url.pathname.slice(15)) } catch (e) { console.warn('speech: ' + e.message); throw new HttpError(503, 'Speech unavailable') }
+      if (!audio) throw new HttpError(404, 'Unknown speech')
+      res.writeHead(200, {'Content-Type': 'audio/mpeg', 'Content-Length': audio.length, 'Cache-Control': 'public, max-age=31536000, immutable'})
+      return res.end(audio)
+    }
+    if (url.pathname === '/api/tutor/languages') {
+      return json(Object.entries(VOICES).filter(([l]) => hasContent(l)).map(([l, v]) => ({locale: l, label: v.label, voices: v.voices})))
+    }
+    if (url.pathname === '/api/tutor/lessons') {
+      const instrument = q.get('instrument')
+      if (!['bansuri', 'guitar'].includes(instrument)) throw new HttpError(400, 'Choose bansuri or guitar')
+      const l = locale(q), t = content(l)
+      return json({lessons: catalog(instrument, l), ui: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith('ui.')).map(([k, v]) => [k.slice(3), v]))})
+    }
+    const lessonId = url.pathname.match(/^\/api\/tutor\/lessons\/([a-z0-9-]{1,80})$/)?.[1]
+    if (lessonId) {
+      const l = locale(q), voice = pickVoice(l, q.get('voice')), say = text => ({text, speechUrl: speech.register(text, l, voice)})
+      let lesson
+      try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
+      if (!lesson) throw new HttpError(404, 'Unknown lesson')
+      const t = content(l)
+      return json({...lesson, steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
+    }
+    if (url.pathname === '/api/v1/usage') {
+      const s = budget.read()
+      return json({sarvam: sarvam.ready() ? 'on' : 'off', spent: s.total, kinds: s.kinds, leftToday: budget.left()})
+    }
+    if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found')
+
+    const [prefix, root] = MOUNTS.find(([p]) => url.pathname.startsWith(p))
+    const rest = decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html'
+    const file = normalize(join(root, rest.endsWith('/') ? rest + 'index.html' : rest))
+    if (!file.startsWith(normalize(root)) || rest.split(/[\\/]/).some(p => p.startsWith('.')) || !(TYPES[extname(file)] || /\.(task|tflite)$/.test(file))) throw new HttpError(404, 'Not found')
+    let data
+    try { data = await readFile(file) } catch { throw new HttpError(404, 'Not found') }
+    res.writeHead(200, {'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'})
+    res.end(data)
+  }
+  return createServer(async (req, res) => {
+    try { await route(req, res, new URL(req.url, 'http://localhost')) } catch (e) {
+      const status = e.status || (e instanceof URIError || e instanceof TypeError ? 400 : 500)
+      if (status === 500) console.error(e)
+      if (res.headersSent) return res.destroy()
+      res.writeHead(status, {'Content-Type': 'application/json', Connection: status === 413 ? 'close' : 'keep-alive'})
+      res.end(JSON.stringify({error: status === 500 ? 'Internal error' : e.message}))
+    }
+  })
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  loadEnv()
+  const s = services({log: m => console.warn(m)})
+  const port = Number(process.env.PORT) || 8787, host = process.env.HOST || '127.0.0.1'
+  createApp(s).listen(port, host, () => {
+    console.log(`Riyaz tutorial on http://${host}:${port}`)
+    console.log(s.sarvam.ready() ? `Sarvam on. ${s.budget.left()} credits left today.` : 'Sarvam off. Lessons run with on-screen text and prepared corrections.')
+  })
+}

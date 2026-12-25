@@ -1,0 +1,12 @@
+{
+  "name": "riyaz-teaching",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "prepare-content": "node scripts/prepare.mjs"
+  },
+  "dependencies": { "ajv": "^8.20.0" }
+}

@@ -1,0 +1,39 @@
+:root{--ink:#eef3ea;--soft:#a9c2b6;--ground:#0f3730;--raised:#174a40;--line:#2c6357;--gold:#ffc34d;--coral:#ff966a;--bamboo:#d9ab62;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--ground);color:var(--ink);font:17px/1.55 system-ui,"Noto Sans","Noto Sans Devanagari","Noto Sans Bengali",sans-serif}
+header{display:flex;gap:18px;align-items:baseline;padding:18px clamp(18px,5vw,64px)}header p{margin:0;color:var(--soft)}
+main{max-width:1000px;margin:auto;padding:12px clamp(18px,5vw,64px) 64px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.15;font-weight:600;max-width:17ch;margin:3vh 0 32px;text-wrap:balance}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:11px 18px;min-height:46px}
+button{cursor:pointer}button:hover{border-color:var(--soft)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:var(--gold);border-color:var(--gold);color:#2b2000;font-weight:600}
+.brand{border:0;background:none;padding:0;min-height:0;font-size:24px;font-weight:700;color:var(--gold)}
+.hint{color:var(--soft);font-size:15px;max-width:62ch}
+fieldset{border:0;padding:0;margin:0 0 26px}legend{padding:0;margin-bottom:9px;color:var(--soft)}
+fieldset label{display:inline-block;margin:0 8px 8px 0}fieldset label input{position:absolute;opacity:0}
+fieldset label span{display:block;padding:10px 18px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+fieldset label input:checked+span{background:var(--gold);border-color:var(--gold);color:#2b2000}
+fieldset label input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+#lessons{list-style:none;margin:2vh 0;padding:0}
+#lessons button{width:100%;display:flex;gap:20px;align-items:baseline;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:20px 6px;font-size:21px}
+#lessons button:hover{background:var(--raised)}#lessons span:last-child{margin-inline-start:auto;font-size:15px;color:var(--soft)}
+#steps{display:flex;gap:10px;list-style:none;padding:0;margin:0 0 24px;overflow-x:auto}
+#steps li{flex:1 0 auto;min-width:64px;white-space:nowrap;padding-top:8px;border-top:4px solid var(--line);font-size:14px;color:var(--soft)}
+#steps .past{border-color:var(--soft)}#steps [aria-current]{border-color:var(--gold);color:var(--ink)}
+#say{font-size:clamp(23px,3.2vw,34px);line-height:1.45;margin:0;max-width:30em;min-height:2.9em;text-wrap:pretty}
+#diagram svg{display:block;width:100%;max-height:230px;margin:0}
+#diagram text{fill:var(--soft);font-size:18px}
+.bamboo{fill:var(--bamboo)}.thread{fill:#8e3b2f}.breath{fill:#3b2410}.hole{fill:#3b2410;transition:r .25s}.closed{fill:var(--coral);stroke:#7c3217;stroke-width:3}
+.bracket{fill:none;stroke:var(--soft);stroke-width:2}
+.neck{fill:#5b3a22}.nut{fill:#eee4cf}.fret{stroke:#cfc8b6;stroke-width:4}.string{stroke:#cbbf9f}.string.active{stroke:var(--gold)}.press{fill:var(--coral)}.open{fill:none;stroke:var(--gold);stroke-width:4}
+#phrase{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+#phrase span{min-width:54px;text-align:center;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:21px;color:var(--soft)}
+#phrase .done{color:#143a2f;background:#8fdcb7;border-color:#8fdcb7}#phrase .now{color:var(--ink);border:2px solid var(--gold)}
+#needle{position:relative;height:30px;border-radius:15px;background:var(--raised);overflow:hidden}
+#needle i{position:absolute;inset:0 auto 0 41.25%;width:17.5%;background:#2f7a63}
+#needle b{position:absolute;top:0;bottom:0;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--gold);opacity:0;transition:left .08s linear}
+#heard{min-height:1.6em;color:var(--soft)}
+#controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 30px}
+details{border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;min-height:32px}
+iframe{width:100%;height:560px;border:0;border-radius:12px;background:#f7f5ee}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

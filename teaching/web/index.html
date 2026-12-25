@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riyaz · First lessons</title>
+<link rel="stylesheet" href="style.css">
+<header><button class="brand" id="home">Riyaz</button><p id="where"></p></header>
+
+<main id="setup">
+  <h1>Learn your first notes with a guru beside you</h1>
+  <form id="choices">
+    <fieldset><legend>Instrument</legend>
+      <label><input type="radio" name="instrument" value="bansuri" checked><span>Bansuri</span></label>
+      <label><input type="radio" name="instrument" value="guitar"><span>Guitar</span></label>
+    </fieldset>
+    <fieldset id="languages"><legend>Language</legend></fieldset>
+    <fieldset id="voices"><legend>Voice</legend></fieldset>
+    <fieldset id="tonic"><legend>Which Sa does your flute play?</legend>
+      <select id="sa" aria-label="Flute key">
+        <option value="">Choose the key printed on your flute</option>
+        <option value="523.25">C, medium size</option><option value="440">A</option><option value="392">G</option><option value="329.63">E, bass</option>
+        <option value="own">Another key, I know the frequency</option>
+      </select>
+      <input id="ownSa" type="number" min="150" max="1000" step="any" placeholder="Sa in Hz" aria-label="Sa in hertz" hidden>
+      <p class="hint">The flute must be a six-hole bansuri. If you are unsure, play Sa into any tuner app and enter its frequency.</p>
+    </fieldset>
+    <button class="primary">Show lessons</button>
+  </form>
+</main>
+
+<main id="path" hidden><ol id="lessons"></ol></main>
+
+<main id="lesson" hidden>
+  <ol id="steps" aria-label="Lesson steps"></ol>
+  <section id="stage">
+    <p id="say" aria-live="polite"></p>
+    <p id="quiet" class="hint" hidden></p>
+    <div id="diagram"></div>
+    <div id="practice" hidden>
+      <p id="phrase"></p>
+      <div id="needle" aria-hidden="true"><i></i><b></b></div>
+      <p id="heard" role="status"></p>
+    </div>
+  </section>
+  <nav id="controls"></nav>
+  <details id="ear"><summary id="micTitle"></summary>
+    <p class="hint" id="micHint"></p>
+    <div id="lab"></div>
+  </details>
+</main>
+<script type="module" src="tutor.mjs"></script>
+</html>
