@@ -20,3 +20,7 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 25/12/2026, 20:04:39 IST · **vision / active** — Verified two-worktree handoff at 20facff. Initial fixed-calibration tutorial replay found two complete estimates across 20 frames. Testing band continuity and raised fingers.
 
 - 25/12/2026, 20:05:25 IST · **vision / review** — Dynamic replay: 17/20 two-hand observations, 12/20 frames with any estimate, 3/20 complete. Calibration and occlusion limit reliability. Keep visionVerified false. See docs/FIELD-TEST.md. Shared progress verified from both checkouts.
+
+- 25/12/2026, 20:08:47 IST · **teaching / active** — Claimed teaching/ on codex/teaching. Building guru-style beginner lessons for bansuri and guitar, coach and speech service on port 8787, credit ledger and a tutorial page. No live Sarvam call yet.
+
+- 25/12/2026, 20:17:05 IST · **vision / done** — Moved the linked teaching checkout under sarvam-hackathon/riyaz-teaching. Use that checkout for codex/teaching. The final app on main uses teaching/ directly. The previous path is a compatibility shortcut.
