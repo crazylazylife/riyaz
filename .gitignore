@@ -21,3 +21,6 @@ private/
 *.webp
 *.heic
 *.log
+
+# Local checkout for the teaching agent
+/riyaz-teaching/

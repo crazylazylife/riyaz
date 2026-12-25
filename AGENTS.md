@@ -2,6 +2,8 @@
 
 Read [the live board](PROGRESS.md) and [integration contract](contracts/README.md) before editing. On the same machine, **the primary checkout's PROGRESS.md is authoritative**. Resolve it from either checkout with `git rev-parse --path-format=absolute --git-common-dir` and use its parent directory. Run `node tools/progress.mjs` to read it.
 
+The primary folder is `sarvam-hackathon/`. Its local `riyaz-teaching/` directory is a linked Git checkout of the same repository. Run teaching commands from that checkout and edit its `teaching/` directory. Never stage the nested checkout in the parent. Merge the teaching branch into main so its changes land in the single tracked `teaching/` directory.
+
 | Owner | Branch | Exclusive write area |
 |---|---|---|
 | Vision and integration | main initially, then codex/vision | prototype/, app/, tests/, setup.sh, root package files, docs/, updates/, tools/, contracts/ |
