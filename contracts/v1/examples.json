@@ -1,0 +1,16 @@
+{
+  "frame":{"version":1,"type":"frame","timeMs":1250,"pitchHz":261.63,"holes":"11?0??","tracking":"partial","hands":2},
+  "flute":{
+    "version":1,"type":"attempt","attemptId":"a-001","lessonId":"bansuri-re-01","instrument":"bansuri","locale":"en-IN",
+    "target":{"note":"Re","hz":293.66,"holdMs":1000,"holes":"110000"},
+    "observation":{"pitchHz":261.63,"holdMs":920,"holes":"11?0??","visionVerified":false},
+    "allowedActions":["retry","replay"]
+  },
+  "guitar":{
+    "version":1,"type":"attempt","attemptId":"a-002","lessonId":"guitar-e-01","instrument":"guitar","locale":"hi-IN",
+    "target":{"note":"E4","hz":329.63,"holdMs":1000,"holes":null},
+    "observation":{"pitchHz":null,"holdMs":0,"holes":null,"visionVerified":false},
+    "allowedActions":["retry","replay"]
+  },
+  "cue":{"version":1,"type":"cue","attemptId":"a-001","action":"retry","text":"That was below Re. Listen once more and hold Re for one second.","speechUrl":null,"source":"mock"}
+}

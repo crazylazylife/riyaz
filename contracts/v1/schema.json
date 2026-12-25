@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Riyaz v1 messages",
+  "oneOf": [{"$ref":"#/definitions/frame"},{"$ref":"#/definitions/attempt"},{"$ref":"#/definitions/cue"}],
+  "definitions": {
+    "id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,80}$"},
+    "pitch":{"type":["number","null"],"minimum":50,"maximum":2000},
+    "holes":{"type":"string","pattern":"^[01?]{6}$"},
+    "frame":{
+      "type":"object","additionalProperties":false,
+      "required":["version","type","timeMs","pitchHz","holes","tracking","hands"],
+      "properties":{
+        "version":{"const":1},"type":{"const":"frame"},
+        "timeMs":{"type":"integer","minimum":0},"pitchHz":{"$ref":"#/definitions/pitch"},
+        "holes":{"$ref":"#/definitions/holes"},"tracking":{"enum":["unavailable","lost","partial","tracked"]},
+        "hands":{"type":"integer","minimum":0,"maximum":2}
+      }
+    },
+    "attempt":{
+      "type":"object","additionalProperties":false,
+      "required":["version","type","attemptId","lessonId","instrument","locale","target","observation","allowedActions"],
+      "properties":{
+        "version":{"const":1},"type":{"const":"attempt"},
+        "attemptId":{"$ref":"#/definitions/id"},"lessonId":{"$ref":"#/definitions/id"},
+        "instrument":{"enum":["bansuri","guitar"]},"locale":{"enum":["en-IN","hi-IN","bn-IN"]},
+        "target":{"type":"object","additionalProperties":false,"required":["note","hz","holdMs","holes"],
+          "properties":{"note":{"type":"string","minLength":1,"maxLength":16},"hz":{"type":"number","minimum":50,"maximum":2000},"holdMs":{"type":"integer","minimum":1},"holes":{"type":["string","null"],"pattern":"^[01]{6}$"}}},
+        "observation":{"type":"object","additionalProperties":false,"required":["pitchHz","holdMs","holes","visionVerified"],
+          "properties":{"pitchHz":{"$ref":"#/definitions/pitch"},"holdMs":{"type":"integer","minimum":0},"holes":{"anyOf":[{"$ref":"#/definitions/holes"},{"type":"null"}]},"visionVerified":{"type":"boolean"}}},
+        "allowedActions":{"type":"array","uniqueItems":true,"minItems":1,"items":{"$ref":"#/definitions/action"}}
+      },
+      "allOf":[
+        {"if":{"properties":{"instrument":{"const":"guitar"}}},"then":{"properties":{"target":{"properties":{"holes":{"type":"null"}}},"observation":{"properties":{"holes":{"type":"null"},"visionVerified":{"const":false}}}}}},
+        {"if":{"properties":{"observation":{"properties":{"visionVerified":{"const":true}}}}},"then":{"properties":{"observation":{"properties":{"holes":{"type":"string","pattern":"^[01]{6}$"}}},"target":{"properties":{"holes":{"type":"string"}}}}}}
+      ]
+    },
+    "action":{"enum":["retry","replay","slow_down","advance","reframe"]},
+    "cue":{
+      "type":"object","additionalProperties":false,"required":["version","type","attemptId","action","text","speechUrl","source"],
+      "properties":{
+        "version":{"const":1},"type":{"const":"cue"},"attemptId":{"$ref":"#/definitions/id"},
+        "action":{"$ref":"#/definitions/action"},"text":{"type":"string","minLength":1,"maxLength":320},
+        "speechUrl":{"type":["string","null"],"pattern":"^/api/v1/speech/[a-zA-Z0-9_-]+$"},
+        "source":{"enum":["sarvam","fallback","mock"]}
+      }
+    }
+  }
+}
