@@ -19,4 +19,4 @@ Live pitch is a sun that should rest on a white line: too high is above it, too 
 - [Sanveri Ragini, possibly Basohli or Nurpur, c. 1700–1710](https://www.metmuseum.org/art/collection/search/64892), The Met, public domain
 - [Piano: Keyboard Lessons & Game](https://screensdesign.com/showcase/piano-keyboard-lessons-game), a contrast: leagues and stars were left out
 
-No artwork was copied. Diagrams are drawn in web/diagrams.mjs and web/postures.mjs. How to hold the flute and place it at the lips is shown with a real player, because a learner copies what they see. Credit is on the picture and in the README.
+No artwork was copied. Diagrams are drawn in web/diagrams.mjs and web/postures.mjs. How to hold the flute and place it at the lips is shown by a 3D guru the learner can turn (web/guru.mjs), because a learner copies what they see. Credit is in the README.

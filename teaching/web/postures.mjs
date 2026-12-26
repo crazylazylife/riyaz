@@ -1,20 +1,16 @@
 // Pictures of the body: how to sit, which part of each finger closes a hole, and where the breath goes.
 import {el, label, svg} from './diagrams.mjs'
+import {guru} from './guru.mjs'
 const path = (cls, d, extra = {}) => el('path', {class: cls, d, ...extra})
 const dot = (cls, cx, cy, r) => el('circle', {class: cls, cx, cy, r})
 const lead = (x1, y1, x2, y2) => el('line', {class: 'lead', x1, y1, x2, y2})
 
-// Photo by Kannan Shanmugam, CC BY-SA 4.0. Shown mirrored, like the camera view, so the learner's right is on the right.
-const photo = (file, x, y, w, h) => el('image', {href: `art/${file}.jpg`, x: -x - w, y, width: w, height: h, transform: 'scale(-1 1)', preserveAspectRatio: 'xMidYMid slice'})
 const note = (x, y, s, anchor) => { const t = label(x, y, s, anchor); t.setAttribute('class', 'note'); return t }
 const point = (x1, y1, x2, y2) => el('g', {}, el('line', {class: 'halo', x1, y1, x2, y2}), lead(x1, y1, x2, y2), dot('dark', x2, y2, 4))
 
-export function player(ui) {
-  return svg('A bansuri player seen as in a mirror. The flute points to the right and slopes gently down. Left hand near the mouth, right hand further along, fingers flat, thumbs below, head upright.', '0 0 680 453',
-    photo('hold', 0, 0, 680, 453),
-    point(452, 214, 400, 288), note(456, 206, ui.leftHand), point(590, 268, 540, 338), note(594, 260, ui.rightHand),
-    point(420, 412, 512, 402), note(414, 420, ui.thumbs, 'end'))
-}
+// Shown mirrored, like the camera view, so the learner's right is on the right.
+export const player = ui => guru('player', 'A bansuri player seen as in a mirror. The flute points to the right and slopes gently down. Left hand near the mouth, right hand further along, fingers flat, thumbs below, head upright.', [
+  {bone: 'L_Finger21', text: ui.leftHand, dx: -4, dy: -62}, {bone: 'R_Finger21', text: ui.rightHand, dx: 34, dy: -40, anchor: 'start'}, {bone: 'R_Finger02', text: ui.thumbs, dx: 34, dy: 52, anchor: 'start'}])
 
 function palm(x, flip, numbers, title, ui) {
   // Palm side up. Index and middle: middle section. Ring: pad near the tip.
@@ -35,10 +31,10 @@ export function fingers(ui) {
     path('lead', 'M216 88V56H584V88'), label(400, 48, ui.softPad))
 }
 
-// Left: a player's lips on the flute. Right: the same place cut through, to show what the photo hides.
+// Left: the guru's lips on the flute. Right: the same place cut through, to show what the flute hides.
 export function lips(ui, blowing) {
-  const cx = 404, cy = 262, r = 74, top = 50
-  const cut = el('svg', {x: 400, y: top, width: 320, height: 320, viewBox: '262 112 250 250'},
+  const cx = 404, cy = 262, r = 74
+  const cut = el('svg', {x: 400, y: 50, width: 320, height: 320, viewBox: '262 112 250 250'},
     path('skin line', 'M200 30H262Q272 74 268 92Q318 122 322 138Q318 152 290 152Q302 160 326 168Q344 180 324 190L312 193Q300 197 312 201Q352 204 354 224Q350 242 322 244Q306 262 322 296Q316 344 236 356L200 372Z'),
     path('lipfill line', 'M302 163Q344 172 338 183Q328 193 306 194Q296 178 302 163Z'), path('lipfill line', 'M306 201Q352 202 355 222Q350 240 318 242Q302 222 306 201Z'),
     dot('wood line', cx, cy, r), dot('inside line', cx, cy, r - 17),
@@ -47,14 +43,11 @@ export function lips(ui, blowing) {
     path('feature', `M${cx - 34} ${cy - 66}L${cx - 30} ${cy - 49}M${cx + 24} ${cy - 71}L${cx + 20} ${cy - 53}`),
     path(blowing ? 'stream flow' : 'stream', `M322 197Q374 186 ${cx + 21} ${cy - 66}`),
     ...(blowing ? [path('stream', 'M486 214q10 12 0 24M497 204q15 22 0 44')] : []))
-  return svg('Left, a player with the flute resting under the lower lip. Right, the same place cut through: the lip covers a small part of the breath hole, and the air crosses the hole to its far edge.', '40 30 700 360',
-    photo('lips', 60, top, 320, 320), cut,
-    ...[60, 400].map(x => el('rect', {class: 'frame', x, y: top, width: 320, height: 320})),
-    point(620, 100, 616, 152), note(626, 92, ui.edge), point(540, 100, 548, 146), note(534, 92, ui.air), point(476, 318, 505, 205), note(478, 340, ui.lowerLip))
-}
-export const credit = () => {
-  const p = document.createElement('p')
-  p.className = 'credit'
-  p.innerHTML = 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Himanshu_nanda_flautist.jpg" target="_blank" rel="noopener">Himanshu Nanda by Kannan Shanmugam</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped and mirrored'
-  return p
+  const pair = document.createElement('div')
+  pair.className = 'pair'
+  pair.append(guru('lips', 'The flute rests under the lower lip, with the breath hole at the middle of the mouth.'),
+    svg('The same place cut through: the lip covers a small part of the breath hole, and the air crosses the hole to its far edge.', '390 40 340 340', cut,
+      el('rect', {class: 'frame', x: 400, y: 50, width: 320, height: 320}),
+      point(620, 100, 616, 152), note(626, 92, ui.edge), point(540, 100, 548, 146), note(534, 92, ui.air), point(476, 318, 505, 205), note(478, 340, ui.lowerLip)))
+  return pair
 }

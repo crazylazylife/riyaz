@@ -82,6 +82,6 @@ Live Sarvam speech was checked in all six voices, and live corrections once each
 
 Finger placement follows [Ninad's bansuri notes](https://ninadbansuri.blogspot.com/2016/03/how-to-play-bansuri.html), which show the flat-finger style. [Fingertip playing is also an accepted style](https://bansurimyousuf.blogspot.com/2011/09/how-to-hold-bansuri.html). We teach one so that the advice is consistent.
 
-The player photos in web/art/ are [Himanshu Nanda by Kannan Shanmugam, Shanmugam Studio, Kollam](https://commons.wikimedia.org/wiki/File:Himanshu_nanda_flautist.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped, resized and shown mirrored. The crops stay under the same licence. Showing them does not mean the player or photographer endorses Riyaz.
+The 3D guru in web/art/ is Male_Adult_15 from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), [MIT licence](web/art/guru-LICENSE.txt), posed with a bansuri we modelled. Each finger was placed on its hole by calculation, within about 2 mm on average. It is drawn with [three.js](https://threejs.org), MIT licence. Without 3D graphics the learner sees a still picture of it.
 
 Design notes and references are in [docs/DESIGN.md](docs/DESIGN.md).

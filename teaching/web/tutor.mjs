@@ -2,7 +2,7 @@ import {fields, flute, groundOf, guitar} from './diagrams.mjs'
 import * as camera from './camera.mjs'
 import {practise as listenHere} from './practice.mjs'
 import {CHECKS, Gate} from './posture.mjs'
-import {credit, fingers, lips, player} from './postures.mjs'
+import {fingers, lips, player} from './postures.mjs'
 import {Session} from './session.mjs'
 import {hush, playNotes, speak, unlock} from './sound.mjs'
 import {Breaths} from './tone.mjs'
@@ -126,7 +126,7 @@ function draw(note) {
   scene.className = ''
   ground(groundOf(note))
   const body = {player, fingers, lips, blow: ui => lips(ui, true)}[diagram]
-  if (body) return scene.replaceChildren(body(ui), ...(diagram === 'fingers' ? [] : [credit()]))
+  if (body) return scene.replaceChildren(body(ui))
   if (note && !['show', 'play'].includes(kind)) {
     scene.className = 'big'
     return scene.replaceChildren(...fields(lesson.phrase ? lesson.targets.map(t => t.note) : [note], lesson.noteNames))

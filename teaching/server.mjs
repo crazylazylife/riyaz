@@ -9,11 +9,11 @@ import {VOICES, pickVoice} from './src/voices.mjs'
 
 const path = p => fileURLToPath(new URL(p, import.meta.url))
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2',
   '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream'}
 // This module's own files, plus the vision module and its models, read only. vision.mjs finds its models relative to the page.
 const MOUNTS = [['/tutorial/vision/', path('../prototype/')], ['/tutorial/app/', path('../app/')], ['/tutorial/vendor/', path('../prototype/vendor/')],
-  ['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
+  ['/tutorial/three/', path('./node_modules/three/')], ['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
 const MAX_BODY = 8192
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 
