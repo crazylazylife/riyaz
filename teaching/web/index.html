@@ -26,6 +26,7 @@
           <option value="own">Not listed, enter Sa in Hz</option>
         </select>
         <input id="ownSa" type="number" min="150" max="1000" step="any" placeholder="From a tuner app" aria-label="Sa in hertz" hidden>
+        <button type="button" id="hearSa" hidden>Hear my Sa</button>
       </fieldset>
       <button class="primary">Begin</button>
     </div>
@@ -41,6 +42,7 @@
     <div id="scene"></div>
     <div id="sky" hidden aria-hidden="true"><i></i><b></b></div>
     <ol id="garland" hidden></ol>
+    <ol id="checks" hidden></ol>
   </section>
   <footer><p id="note" role="status"></p><nav id="controls"></nav></footer>
 </main>

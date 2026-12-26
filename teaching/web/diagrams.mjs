@@ -1,12 +1,12 @@
 const NS = 'http://www.w3.org/2000/svg'
-function el(name, attrs, ...children) {
+export function el(name, attrs, ...children) {
   const n = document.createElementNS(NS, name)
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
   n.append(...children)
   return n
 }
-const svg = (label, box, ...c) => el('svg', {viewBox: box, role: 'img', 'aria-label': label}, ...c)
-const label = (x, y, s, anchor = 'middle') => el('text', {x, y, 'text-anchor': anchor}, s)
+export const svg = (label, box, ...c) => el('svg', {viewBox: box, role: 'img', 'aria-label': label}, ...c)
+export const label = (x, y, s, anchor = 'middle') => el('text', {x, y, 'text-anchor': anchor}, s)
 
 // Pass no labels to get the plain picture used on the first screen.
 export function flute(holes, mode, ui) {

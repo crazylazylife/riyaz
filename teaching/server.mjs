@@ -9,9 +9,11 @@ import {VOICES, pickVoice} from './src/voices.mjs'
 
 const path = p => fileURLToPath(new URL(p, import.meta.url))
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2'}
-// Only this module's own files. Camera lab and app routes belong to integration.
-const MOUNTS = [['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream'}
+// This module's own files, plus the vision module and its models, read only. vision.mjs finds its models relative to the page.
+const MOUNTS = [['/tutorial/vision/', path('../prototype/')], ['/tutorial/app/', path('../app/')], ['/tutorial/vendor/', path('../prototype/vendor/')],
+  ['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
 const MAX_BODY = 8192
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 
@@ -78,7 +80,7 @@ export function createHandler({speech, coach, budget, sarvam}, {perMinute = 40, 
       try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
       if (!lesson) throw new HttpError(404, 'Unknown lesson')
       const t = content(l)
-      return json({...lesson, steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
+      return json({...lesson, checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
     if (url.pathname === '/api/tutor/usage') {
       const s = budget.read()

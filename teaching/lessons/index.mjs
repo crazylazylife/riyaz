@@ -27,6 +27,13 @@ const hello = instrument => ({
   steps: [['explain', 'welcome'], ['show', 'parts', 'parts'], ['show', 'hold', 'hold'],
     ['try', 'try', 'open'], ['reflect', 'riyaz']]
 })
+// The first flute lesson is about the body, so each step names what the camera or microphone must confirm.
+const flutePosture = {
+  id: 'bansuri-hello-01', instrument: 'bansuri', notes: [], holds: [], checks: true,
+  steps: [['explain', 'welcome', 'player', 'camera'], ['show', 'parts', 'parts'], ['show', 'hold', 'player', 'hold'],
+    ['show', 'fingers', 'fingers', 'fingers'], ['show', 'lips', 'lips', 'lips'], ['try', 'try', 'blow', 'blow'], ['reflect', 'riyaz', 'blow', 'breaths']]
+}
+export const checkLines = locale => Object.fromEntries(Object.entries(content(locale)).filter(([k]) => k.startsWith('check.')).map(([k, v]) => [k.slice(6), v]))
 const taught = (id, instrument, notes, holds) => ({
   id, instrument, notes, holds, phrase: new Set(notes).size > 1,
   steps: [['explain', 'why'], ['show', 'how', 'note'], ['listen', 'common.listen', 'note'],
@@ -35,7 +42,7 @@ const taught = (id, instrument, notes, holds) => ({
 const ladder = [1000, 1000, 2000]
 const phrase = Array(5).fill(600)
 export const LESSONS = [
-  hello('bansuri'),
+  flutePosture,
   taught('bansuri-sa-01', 'bansuri', ['Sa', 'Sa', 'Sa'], ladder),
   taught('bansuri-re-01', 'bansuri', ['Re', 'Re', 'Re'], ladder),
   taught('bansuri-ga-01', 'bansuri', ['Ga', 'Ga', 'Ga'], ladder),
@@ -88,8 +95,9 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
     lessonId: id, instrument: lesson.instrument, locale, title: t[id + '.title'], phrase: !!lesson.phrase, targets,
     noteNames: Object.fromEntries(lesson.notes.map(n => [n, t['note.' + n]])),
     frets: flute ? null : Object.fromEntries(lesson.notes.map(n => [n, FRET[n]])),
-    steps: lesson.steps.map(([kind, key, diagram = null]) =>
-      ({kind, diagram, text: t[key.includes('.') ? key : id + '.' + key]}))
+    checks: lesson.checks ? checkLines(locale) : null,
+    steps: lesson.steps.map(([kind, key, diagram = null, check = null]) =>
+      ({kind, diagram, check, text: t[key.includes('.') ? key : id + '.' + key]}))
   }
 }
 
@@ -98,5 +106,6 @@ export function spokenLines(locale, lessonId) {
   const t = content(locale)
   const ids = LESSONS.filter(l => !lessonId || l.id === lessonId)
   const lines = ids.flatMap(l => l.steps.map(([, key]) => t[key.includes('.') ? key : l.id + '.' + key]))
+  if (ids.some(l => l.checks)) lines.push(...Object.values(checkLines(locale)))
   return [...new Set([...lines, t['common.easier'], t['common.rest']])]
 }
