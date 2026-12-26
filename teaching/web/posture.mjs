@@ -102,3 +102,43 @@ export class Gate {
     return n / known.length >= this.wrong ? {item, key, unseen: false} : null
   }
 }
+
+// After every item looked right once, the learner holds the whole position still. The count restarts when a fault, a lost view
+// or a moved flute lasts, and the finished hold must be right in most frames. Single bad frames are camera noise.
+export class Steady {
+  constructor(items, {holdMs = 4000, share = .8, lapseMs = 600, tilt = 5, shift = .12} = {}) {
+    Object.assign(this, {items, holdMs, share, lapseMs, tilt, shift, frames: [], why: {}, best: 0, restarts: 0})
+  }
+  fault(v) {
+    const wrong = this.items.find(i => typeof v[i] === 'string')
+    if (wrong) return v[wrong]
+    // Fingers were read just before the hold. While that hand stays on the flute, an unreadable joint is not a fault.
+    const lost = this.items.find(i => v[i] !== true && !OPTIONAL.has(i) && !(i === 'near' && v.nearSeen))
+    if (lost || !v.flute) return v.face ? (v.flute ? UNSEEN[lost] : 'flute') || 'flute' : 'face'
+    const middle = k => this.frames.map(f => f[k]).filter(Number.isFinite).sort((a, b) => a - b)
+    const [tilts, belows] = [middle('tilt'), middle('below')]
+    if (tilts.length >= 3 && (Math.abs(v.tilt - tilts[tilts.length >> 1]) > this.tilt || Math.abs(v.below - belows[belows.length >> 1]) > this.shift)) return 'moved'
+    return null
+  }
+  push(timeMs, values) {
+    if (this.finished) return true
+    const fault = this.fault(values)
+    if (!this.frames.length && fault) { this.blame(fault); return false } // the count starts on a good frame
+    this.frames.push({timeMs, fault, tilt: fault ? NaN : values.tilt, below: fault ? NaN : values.below})
+    const late = this.frames.filter(f => timeMs - f.timeMs <= this.lapseMs), bad = late.filter(f => f.fault)
+    const over = timeMs - this.frames[0].timeMs >= this.holdMs, right = this.frames.filter(f => !f.fault).length / this.frames.length
+    if ((bad.length >= 3 && bad.length * 2 > late.length) || (over && (right < this.share || this.frames.length < 8))) {
+      this.frames.forEach(f => f.fault && this.blame(f.fault))
+      this.frames = []; this.restarts++
+    } else if (over && !fault) this.finished = true
+    return !!this.finished
+  }
+  blame(key) { this.why[key] = (this.why[key] || 0) + 1 }
+  held(timeMs) { return this.finished ? 1 : this.frames.length ? Math.min(1, (timeMs - this.frames[0].timeMs) / this.holdMs) : 0 }
+  // What most often broke the hold since the last time this was asked.
+  advice() {
+    const [key] = Object.entries(this.why).sort((a, b) => b[1] - a[1])[0] || []
+    this.why = {}
+    return key ? {key} : null
+  }
+}

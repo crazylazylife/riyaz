@@ -2,7 +2,8 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {extname, join, normalize} from 'node:path'
-import {buildLesson, catalog, content, hasContent} from './lessons/index.mjs'
+import {LESSONS, buildLesson, catalog, content, hasContent} from './lessons/index.mjs'
+import {MAX_SECONDS, clipSeconds} from './src/doubts.mjs'
 import {loadEnv, services} from './src/setup.mjs'
 import {validAttempt, validTutorAttempt} from './src/validate.mjs'
 import {VOICES, pickVoice} from './src/voices.mjs'
@@ -17,19 +18,23 @@ const MOUNTS = [['/tutorial/vision/', path('../prototype/')], ['/tutorial/app/',
 const MAX_BODY = 8192
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 
-async function body(req) {
-  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send application/json')
+async function bytes(req, type, most) {
+  if (!(req.headers['content-type'] || '').startsWith(type)) throw new HttpError(415, 'Send ' + type)
   const chunks = []
   let size = 0
   for await (const c of req) {
-    if ((size += c.length) > MAX_BODY) throw new HttpError(413, 'Request too large')
+    if ((size += c.length) > most) throw new HttpError(413, 'Request too large')
     chunks.push(c)
   }
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'Invalid JSON') }
+  return Buffer.concat(chunks)
+}
+async function body(req) {
+  const sent = await bytes(req, 'application/json', MAX_BODY)
+  try { return JSON.parse(sent.toString('utf8')) } catch { throw new HttpError(400, 'Invalid JSON') }
 }
 
 // A plain (req, res) handler, so the main app can mount /tutorial/ and /api/ on its own origin.
-export function createHandler({speech, coach, budget, sarvam}, {perMinute = 40, now = Date.now} = {}) {
+export function createHandler({speech, coach, doubts, budget, sarvam}, {perMinute = 40, now = Date.now} = {}) {
   let recent = []
   const limitRate = () => {
     const t = now()
@@ -56,6 +61,17 @@ export function createHandler({speech, coach, budget, sarvam}, {perMinute = 40, 
       limitRate()
       return json(await coach.cue(attempt, q.get('voice')))
     }
+    // A spoken doubt, as one WAV clip. It goes to Sarvam to be understood and is not stored here.
+    if (url.pathname === '/api/tutor/ask') {
+      if (req.method !== 'POST') throw new HttpError(405, 'Use POST')
+      const l = locale(q), step = Number(q.get('step')), lesson = LESSONS.find(x => x.id === q.get('lesson'))
+      if (!lesson?.steps[step]) throw new HttpError(404, 'Unknown lesson step')
+      const clip = await bytes(req, 'audio/wav', 44 + MAX_SECONDS * 32000)
+      if (!clipSeconds(clip)) throw new HttpError(400, 'Send up to 20 seconds of 16 kHz mono WAV')
+      limitRate()
+      if (!doubts.ready()) throw new HttpError(503, 'Doubts are unavailable')
+      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice')})) } catch (e) { console.warn('doubt: ' + e.message); throw new HttpError(503, 'Doubts are unavailable') }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Use GET')
     if (url.pathname.startsWith('/api/v1/speech/')) {
       let audio
@@ -80,7 +96,7 @@ export function createHandler({speech, coach, budget, sarvam}, {perMinute = 40, 
       try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
       if (!lesson) throw new HttpError(404, 'Unknown lesson')
       const t = content(l)
-      return json({...lesson, checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
+      return json({...lesson, doubts: doubts.ready(), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
     if (url.pathname === '/api/tutor/usage') {
       const s = budget.read()

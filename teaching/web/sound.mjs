@@ -3,6 +3,7 @@ let ctx
 const context = () => { ctx ??= new AudioContext(); ctx.resume(); return ctx }
 export const unlock = context
 let voice = null, notes = []
+export const isSpeaking = () => !!voice
 
 export function hush() {
   if (voice) { voice.pause(); voice.done(); voice = null }

@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {Budget} from './budget.mjs'
 import {Coach} from './coach.mjs'
+import {Doubts} from './doubts.mjs'
 import {Sarvam} from './sarvam.mjs'
 import {Speech} from './speech.mjs'
 
@@ -29,5 +30,5 @@ export function services({data = dataDir(), key = process.env.SARVAM_API_KEY, se
   const budget = new Budget(join(data, 'ledger.json'), {total: limit('SARVAM_BUDGET_CREDITS', 800), daily: limit('SARVAM_DAILY_CREDITS', 150)})
   const sarvam = new Sarvam({key, budget, send})
   const speech = new Speech(join(data, 'speech'), sarvam)
-  return {budget, sarvam, speech, coach: new Coach({sarvam, speech, file: join(data, 'cues.json'), log})}
+  return {budget, sarvam, speech, doubts: new Doubts({sarvam, speech}), coach: new Coach({sarvam, speech, file: join(data, 'cues.json'), log})}
 }

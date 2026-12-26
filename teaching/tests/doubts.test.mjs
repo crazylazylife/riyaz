@@ -1,0 +1,127 @@
+import {after, test} from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync, readdirSync, readFileSync, rmSync, statSync} from 'node:fs'
+import {createServer} from 'node:http'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {createHandler} from '../server.mjs'
+import {checkAnswer, clipSeconds, isEcho} from '../src/doubts.mjs'
+import {services} from '../src/setup.mjs'
+import {Steady} from '../web/posture.mjs'
+import {Question, Talk, voice, wav} from '../web/talk.mjs'
+
+const good = {face: true, flute: true, level: true, head: true, tilt: 20, below: -.1}
+const hold = (s, from, to, make) => { for (let t = from; t < to; t += 120) s.push(t, make(t)); return s }
+test('a position counts only after four steady seconds', () => {
+  const s = hold(new Steady(['flute', 'level', 'head']), 0, 3900, () => good)
+  assert.equal(!!s.finished, false)
+  assert.ok(s.held(3900) > .9)
+  assert.equal(hold(s, 3900, 4300, () => good).finished, true)
+})
+test('single bad frames are forgiven, a lasting fault or a moved flute starts the count again', () => {
+  assert.equal(hold(new Steady(['level']), 0, 4400, t => t % 960 ? good : {...good, level: 'raise'}).finished, true)
+  const fault = hold(new Steady(['level']), 0, 6000, t => t > 2000 && t < 3000 ? {...good, level: 'raise'} : good)
+  assert.equal(!!fault.finished, false); assert.equal(fault.restarts, 1); assert.deepEqual(fault.advice(), {key: 'raise'})
+  assert.equal(hold(fault, 6000, 7600, () => good).finished, true)
+  const moved = hold(new Steady(['level']), 0, 5000, t => t < 2000 ? good : {...good, tilt: 30})
+  assert.equal(!!moved.finished, false); assert.equal(moved.advice().key, 'moved')
+  const often = hold(new Steady(['level']), 0, 12000, t => t % 360 ? good : {...good, level: 'raise'})
+  assert.equal(!!often.finished, false, 'a third of the frames wrong is not a steady hold')
+})
+test('a hidden far hand does not break the hold, a lost flute does', () => {
+  assert.equal(hold(new Steady(['near', 'far']), 0, 4400, () => ({...good, near: true, far: null})).finished, true)
+  assert.equal(hold(new Steady(['near', 'far']), 0, 4400, () => ({...good, near: true, far: 'tips'})).finished, undefined)
+  assert.equal(hold(new Steady(['near', 'far']), 0, 4400, () => ({...good, near: null, nearSeen: true, far: null})).finished, true, 'hand there, joints unreadable')
+  assert.equal(hold(new Steady(['near']), 0, 4400, () => ({...good, near: 'tips', nearSeen: true})).finished, undefined)
+  const lost = hold(new Steady(['near']), 0, 4400, () => ({face: true, flute: null, near: null}))
+  assert.equal(lost.advice().key, 'flute')
+})
+
+const RATE = 48000, BLOCK = 2048
+let seed = 7
+const noise = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5
+function trigger(sound, seconds, options, guru) {
+  const talk = new Talk(options), x = new Float32Array(BLOCK)
+  let phase = 0, n = 0
+  for (let b = 0; b < seconds * RATE / BLOCK; b++) {
+    for (let i = 0; i < BLOCK; i++, n++) { const [hz, mix, hiss = 0] = sound(n / RATE); phase += 2 * Math.PI * hz / RATE; x[i] = mix.reduce((s, a, k) => s + a * Math.sin((k + 1) * phase), 0) + hiss * noise() }
+    if (talk.push(b * BLOCK / RATE * 1000, voice(x, RATE), guru)) return true
+  }
+  return false
+}
+const flute = [.2, .05, .02], speech = [.05, .08, .06, .04, .03]
+test('talking is noticed and the flute, breath, drones and silence are not', () => {
+  const talking = base => t => t % .4 < .28 ? [base * (1 + .18 * Math.sin(t * 5)), speech] : [base, [0], .02]
+  for (const hz of [110, 150, 210]) assert.equal(trigger(talking(hz), 3), true, 'voice at ' + hz)
+  for (const hz of [392, 440, 523, 587, 740, 1046]) {
+    assert.equal(trigger(() => [hz, flute, .05], 3), false, 'flute at ' + hz)
+    assert.equal(trigger(t => [hz * (1 + .02 * Math.sin(t * 35)), flute, .05], 3), false, 'vibrato at ' + hz)
+  }
+  assert.equal(trigger(t => [392 + 90 * t, flute], 3), false, 'a glide')
+  assert.equal(trigger(() => [131, speech], 3), false, 'a drone')
+  assert.equal(trigger(() => [100, [0], .3], 3), false, 'breath')
+  assert.equal(trigger(() => [100, [0]], 3), false, 'silence')
+  const bass = {maxHz: 330 * .72}
+  assert.equal(trigger(t => [247 * (1 + .03 * Math.sin(t * 6)), flute], 3, bass), false, 'bass flute, all holes closed')
+  const faint = t => { const [hz, m, h] = talking(150)(t); return [hz, m.map(a => a * .15), h * .15] }
+  assert.equal(trigger(faint, 3, {}, true), false, 'the guru leaking softly into the microphone')
+})
+test('a question ends after a pause, not at a comma, and silence is not a question', () => {
+  const run = (q, loud) => { for (let t = 0; t < 20000; t += 43) { const end = q.push(t, loud(t) ? {rms: .1, hz: 150} : {rms: .002, hz: null}); if (end) return [end, t] } }
+  const [end, at] = run(new Question(), t => t > 500 && t < 4000 && !(t > 2000 && t < 2800))
+  assert.equal(end, 'done'); assert.ok(at > 5000 && at < 5500, String(at))
+  assert.equal(run(new Question(), () => false)[0], 'nothing')
+  assert.ok(run(new Question(), () => true)[1] < 14200)
+})
+
+const clip = seconds => Buffer.from(wav(new Float32Array(Math.round(seconds * 16000)).fill(.1)))
+const cleanup = []
+after(() => cleanup.forEach(f => f()))
+async function start({question = 'Why does my flute only hiss?', answer = 'Make the opening of your lips smaller, and blow gently across the hole.', key = 'k'} = {}) {
+  const data = mkdtempSync(join(tmpdir(), 'riyaz-')), calls = []
+  const send = async (url, options) => {
+    calls.push({url, body: options.body, headers: options.headers})
+    return {ok: true, status: 200, json: async () => url.endsWith('/speech-to-text') ? {transcript: question} : {choices: [{message: {content: JSON.stringify({answer})}}], usage: {prompt_tokens: 900, completion_tokens: 60}}}
+  }
+  const s = services({key, send, data}), server = createServer(createHandler(s))
+  await new Promise(r => server.listen(0, '127.0.0.1', r))
+  cleanup.push(() => { server.close(); rmSync(data, {recursive: true, force: true}) })
+  const base = 'http://127.0.0.1:' + server.address().port
+  const ask = (body, {query = 'lesson=bansuri-hello-01&step=5&locale=en-IN', type = 'audio/wav'} = {}) => fetch(`${base}/api/tutor/ask?${query}`, {method: 'POST', headers: {'Content-Type': type}, body})
+  return {...s, base, data, calls, ask}
+}
+test('a doubt is heard, answered from the lesson and paid for, and nothing said is kept', async () => {
+  const s = await start(), r = await s.ask(clip(3)), reply = await r.json()
+  assert.equal(r.status, 200)
+  assert.equal(reply.question, 'Why does my flute only hiss?')
+  assert.match(reply.answer.speechUrl, /^\/api\/v1\/speech\/[a-f0-9]{32}$/)
+  const [ear, chat] = s.calls
+  assert.equal(ear.body.get('model'), 'saaras:v4'); assert.equal(ear.body.get('file').size, 44 + 96000); assert.equal(ear.headers['Content-Type'], undefined)
+  assert.match(chat.body, /as if cooling hot tea/)
+  const spent = s.budget.read()
+  assert.ok(Math.abs(spent.kinds.listening - 3 * .49 / 60) < 1e-6); assert.ok(spent.kinds.doubt < .02)
+  const files = readdirSync(s.data, {recursive: true}).map(f => join(s.data, f)).filter(f => statSync(f).isFile())
+  assert.ok(files.length && files.every(f => !readFileSync(f, 'utf8').includes('hiss')))
+})
+test('clips that are not ours, too long or unanswerable are refused before anything is spent', async () => {
+  const s = await start()
+  assert.equal((await s.ask('hello')).status, 400)
+  assert.equal((await s.ask(clip(.1))).status, 400)
+  assert.equal((await s.ask(clip(21)).catch(() => ({status: 413}))).status, 413)
+  assert.equal((await s.ask('{}', {type: 'application/json'})).status, 415)
+  assert.equal((await s.ask(clip(1), {query: 'lesson=nope&step=0&locale=en-IN'})).status, 404)
+  assert.equal(s.calls.length, 0); assert.equal(s.budget.read().total, 0)
+  const off = await start({key: ''})
+  assert.equal((await off.ask(clip(1))).status, 503)
+  assert.equal((await (await fetch(off.base + '/api/tutor/lessons/bansuri-hello-01?locale=en-IN')).json()).doubts, false)
+})
+test('the guru does not answer an echo of itself, and a bad answer is not spoken', async () => {
+  const line = 'Take a fuller breath and let it go slowly across the hole.'
+  assert.equal(isEcho('a fuller breath and let it go slowly', [line]), true)
+  assert.equal(isEcho('How do I take a fuller breath without getting dizzy?', [line]), false)
+  const s = await start({question: 'Send a thin stream of air across the hole, to its far edge'})
+  assert.deepEqual(await (await s.ask(clip(2))).json(), {question: '', answer: null, echo: true}); assert.equal(s.calls.length, 1)
+  assert.equal(checkAnswer({answer: 'See https://x.y'}, 'en-IN'), 'format'); assert.equal(checkAnswer({answer: 'Blow softly.'}, 'hi-IN'), 'script'); assert.equal(checkAnswer({}, 'en-IN'), 'length')
+  assert.equal((await (await start({answer: '# no'})).ask(clip(1))).status, 503)
+})
+test('clip length is read from the clip', () => { assert.equal(clipSeconds(clip(2)), 2); assert.equal(clipSeconds(Buffer.from('RIFF')), null) })

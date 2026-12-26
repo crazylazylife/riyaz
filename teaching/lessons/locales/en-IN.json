@@ -126,7 +126,7 @@
   "ui.openCamera": "Open camera and microphone",
   "ui.noCamera": "Continue without camera",
   "ui.closeCamera": "Close camera",
-  "ui.privacy": "Video and sound stay on this device. Nothing is recorded.",
+  "ui.privacy": "Video stays on this device. You can speak at any time to ask a doubt. Only that clip goes to Sarvam to be understood, and we do not store it.",
   "ui.loading": "Opening the camera…",
   "ui.noAccess": "The camera could not open. Compare yourself with the picture, then continue.",
   "ui.roll": "Keep the flute near your lips. Turn the holes towards the camera and lift your fingers briefly. You can continue without scanning.",
@@ -153,5 +153,15 @@
   "ui.loadingMic": "Opening the microphone…",
   "ui.item.nearSeen": "Left hand in view",
   "ui.item.farSeen": "Right hand in view",
-  "ui.unchecked": "Not checked"
+  "ui.unchecked": "Not checked",
+  "check.steady": "Good. Now stay exactly like this, and hold still for four seconds.",
+  "check.moved": "The flute moved. Settle again, then hold still for four seconds.",
+  "ui.holdStill": "Hold still",
+  "ui.ask": "Ask a doubt",
+  "ui.askNow": "I am listening. Ask your doubt. This clip goes to Sarvam to be understood, and we do not store it.",
+  "ui.thinking": "Let me think…",
+  "ui.notHeard": "I did not catch a question. We will go on.",
+  "ui.cannot": "I cannot answer just now. We will go on.",
+  "ui.neverMind": "Never mind",
+  "ui.youAsked": "You asked"
 }

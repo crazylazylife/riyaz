@@ -1,11 +1,12 @@
 import {BudgetError} from './budget.mjs'
 
 const BASE = 'https://api.sarvam.ai'
-// Published pay-as-you-go prices, read 25 Dec 2026. Reasoning tokens bill as output.
-export const PRICE = {ttsPerChar: 2 / 1000, inputToken: 10 / 1e6, outputToken: 25 / 1e6}
+// Published pay-as-you-go prices, read 26 Dec 2026. Reasoning tokens bill as output.
+export const PRICE = {ttsPerChar: 2 / 1000, sttPerSecond: 0.49 / 60, inputToken: 10 / 1e6, outputToken: 25 / 1e6}
 export const TTS_MODEL = 'bulbul:v4-flash'
 export const COACH_MODEL = 'sarvam-105b-conversations'
 export const WRITER_MODEL = 'sarvam-105b'
+export const EAR_MODEL = 'saaras:v4'
 export const PACE = 0.9
 export const ttsCost = text => [...text].length * PRICE.ttsPerChar
 
@@ -20,7 +21,7 @@ export class Sarvam {
     const settle = this.budget.reserve(estimate, kind)
     const r = await this.send(BASE + path, {
       method: 'POST', signal: AbortSignal.timeout(timeout),
-      headers: {'api-subscription-key': this.key, 'Content-Type': 'application/json'}, body: JSON.stringify(body)
+      headers: {'api-subscription-key': this.key, ...(body instanceof FormData ? {} : {'Content-Type': 'application/json'})}, body: body instanceof FormData ? body : JSON.stringify(body)
     })
     if (!r.ok) {
       settle(0)
@@ -41,6 +42,15 @@ export class Sarvam {
     const audio = Buffer.from(audios?.[0] || '', 'base64')
     if (!audio.length) throw Error('Sarvam returned no audio')
     return audio
+  }
+
+  // A learner may ask in a language other than the lesson's, so the language is left open.
+  async transcribe(clip, seconds) {
+    const form = new FormData()
+    form.append('file', new Blob([clip], {type: 'audio/wav'}), 'doubt.wav')
+    for (const [k, v] of Object.entries({model: EAR_MODEL, mode: 'transcribe', language_code: 'unknown', keyterms: JSON.stringify(['bansuri', 'riyaz', 'Sa', 'Re', 'Ga', 'guitar', 'fret'])})) form.append(k, v)
+    const {transcript} = await this.post('/speech-to-text', form, {estimate: Math.ceil(seconds) * PRICE.sttPerSecond, kind: 'listening', timeout: 9000})
+    return (transcript || '').trim().slice(0, 500)
   }
 
   async chat(messages, {model, maxTokens, temperature, schema, kind, timeout}) {

@@ -43,13 +43,13 @@ export function listen() {
   analyser.getFloatTimeDomainData(samples)
   return hear(samples, audio.sampleRate)
 }
-export function look({marks = true, check} = {}) {
+export function look({marks = true, check, measure = true} = {}) {
   if (!video?.videoWidth) return null
   const h = Math.round(960 * video.videoHeight / video.videoWidth)
   for (const c of [canvas, still]) { c.width = 960; c.height = h }
   pixels.drawImage(video, 0, 0, 960, h)
   view.drawImage(still, 0, 0)
-  if (!models) return null
+  if (!models || !measure) return null
   const seen = tools.analyse(still, models), face = models.face.detect(still).detections
   if (face.length === 1) seen.eyes = face[0].keypoints.slice(0, 2).map(p => [p.x * 960, p.y * h]).sort((a, b) => a[0] - b[0])
   scan ??= tools.calibration()
