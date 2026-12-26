@@ -30,3 +30,46 @@ test('no pose on blank images, absent face or absent hands',()=>{
   frame.g.fill(140)
   assert.ok(!automatic(frame,obs).holes)
 })
+
+import {practice,scanRow,comparePitch,targetHz} from '../prototype/practice.mjs'
+import {classify} from '../prototype/tracker.mjs'
+test('a lifted fingertip wins over joint overlap and little finger contact',()=>{
+  const [f,,holes]=scene()
+  f.g.fill(160)
+  const [x,y]=holes[0]
+  const hand=Array.from({length:21},()=>[10,10])
+  hand[7]=[x,y]; hand[8]=[x,y-16]; hand[20]=[x,y]
+  assert.notEqual(classify(f,holes,[hand])[0],'●')
+})
+test('learn actual positions from an exposed row, ask only after uncertainty, clear contact on lift',()=>{
+  const [f,obs]=scene(),pose=automatic(f,obs),s=practice()
+  assert.equal(scanRow(f,pose)?.length,6)
+  const weak={...pose,visible:Array(6).fill(false),states:Array(6).fill('?')}
+  for(let i=0;i<9;i++)assert.equal(s.update(f,weak,i*90).request,false)
+  assert.equal(s.update(f,weak,810).request,true)
+  for(const t of [900,990,1080])s.update(f,pose,t)
+  assert.equal(s.layout?.length,6)
+  const down={...weak,states:Array(6).fill('●')}
+  for(const t of [1200,1300])assert.equal(s.update(f,down,t).states[0],'?')
+  assert.equal(s.update(f,down,1400).states[0],'●')
+  assert.equal(s.update(f,pose,1500).states[0],'○')
+})
+test('compare to chosen target rather than nearest note, with explicit octave',()=>{
+  assert.equal(targetHz(0,2),null)
+  const re=targetHz(261.63,2)
+  assert.equal(re.toFixed(2),'293.67')
+  assert.equal(comparePitch(261.63,re).close,false)
+  assert.equal(comparePitch(290,re).close,true)
+  assert.equal(comparePitch(305,re).close,false)
+  assert.equal(comparePitch(re*2,re).label,'One octave high')
+  assert.equal(comparePitch(0,re),null)
+})
+test('prompt can scan with fingertips out of view without carrying contact estimates',()=>{
+  const [f,obs]=scene(),s=practice(),pose=automatic(f,obs)
+  const blank={...f,g:new Uint8Array(f.g.length).fill(155)}
+  for(let i=0;i<10;i++)s.update(blank,{...pose,visible:Array(6).fill(false),states:Array(6).fill('?')},i*100)
+  assert.equal(s.update(f,{},1000).states,undefined)
+  s.update(f,{},1100)
+  assert.equal(s.update(f,{},1200).saved,true)
+  assert.equal(s.layout.length,6)
+})

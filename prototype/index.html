@@ -12,14 +12,22 @@ canvas{display:block;width:100%;background:#112f2b;border-radius:10px;cursor:cro
 .holes span{flex:1;text-align:center;padding:6px 0;background:#eef1ec;border-radius:10px;font-size:13px}
 strong{font:normal 44px Georgia}input[type=range]{width:100%}input[type=number]{width:92px;padding:7px;font:inherit}
 hr{border:0;border-top:1px solid #ddd;margin:22px 0}#status{min-height:3em} @media(max-width:760px){main{grid-template-columns:1fr}}
+
+select,#sa{padding:8px;border:1px solid #98aaa3;border-radius:7px;background:white;font:inherit;color:inherit}
+#goal{background:#eff4ec;padding:12px;border-radius:10px}#goal p{margin:7px 0}
+#guide{background:#fff3d1;color:#623c12;padding:12px;border-radius:8px}
+#meter{height:11px;border-radius:8px;position:relative;margin:14px 0;background:linear-gradient(to right,#ead7ba 32.5%,#95d2ae 32.5% 67.5%,#ead7ba 67.5%)}
+#meter:before{content:'';position:absolute;left:50%;border-left:1px solid #25413a;height:100%}
+#needle{position:absolute;background:#142d29;width:5px;height:21px;top:-5px;border-radius:6px}
+#relative{font-weight:650}
 </style>
-<header><h1>Riyaz / Bansuri</h1><small>AUTO TRACKING · 03</small></header>
+<header><h1>Riyaz / Bansuri</h1><small>AUTO TRACKING · 04</small></header>
 <p>Sit facing your laptop. Raise your bansuri to your lips. Keep your face, hands and the far end visible. Tracking starts automatically. Camera, microphone and clips stay in this tab.</p>
 <nav><button id="live">Camera + mic</button><button id="mic">Mic only</button><label>Open local clip<input hidden type="file" accept="video/*" id="file"></label><button class="secondary" id="stop">Stop</button></nav>
 <main><section>
 <video hidden playsinline id="video"></video><canvas width="960" height="540" id="frame"></canvas>
 <nav hidden id="transport" style="display:none"><button id="play">Play / pause</button><output id="time"></output><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Clip time"></nav>
-<p id="status" role="status">Choose a camera or clip. Face the screen and hold the flute at your lips.</p>
+<p hidden id="guide" role="status"></p><button id="skip" hidden class="secondary">Skip scan for now</button><p id="status" role="status">Choose a camera or clip. Face the screen and hold the flute at your lips.</p>
 <nav><button id="freeze" disabled>Manual fallback</button><button id="undo" class="secondary" disabled>Undo</button><button class="secondary" id="reset">Reset tracking</button></nav>
 <p>Automatic mode estimates hole centres along the shaft. Dashed rings are projected. Solid rings indicate a visible opening or a manually marked position. If the fit drifts, use Manual fallback to mark two bands and six holes from the mouth end. Reset returns to automatic mode.</p>
 <details><summary>Inspect still frames</summary>
@@ -30,9 +38,20 @@ hr{border:0;border-top:1px solid #ddd;margin:22px 0}#status{min-height:3em} @med
 <b>01 / VISUAL ESTIMATE</b><p>Near the mouth → far end</p><div class="holes" id="holes"></div>
 <p>● Likely covered &nbsp; ○ Likely open &nbsp; ? Uncertain</p>
 <p><span id="report">MediaPipe loads locally when you start.</span><br> A covered hole may still leak air.</p>
-<hr><b>02 / MICROPHONE OR CLIP</b><p><strong id="note">—</strong></p><p id="pitch">Waiting for a steady tone</p>
-Sa (Hz) <input id="sa" type="number" min="60" max="1600" step="any" value="261.63"> <button id="tune" class="secondary" disabled>Set from tone</button>
-<p id="relative">Play a known Sa to calibrate.</p>
+<hr><b>02 / PITCH PRACTICE</b>
+<p>Enter the known Sa of your flute, including its octave. Leave blank to measure only.</p>
+Sa (Hz) <input id="sa" type="number" min="60" max="1600" step="any" placeholder="e.g. 261.63">
+<button id="tune" class="secondary" disabled>Use current as Sa</button>
+<p id="reference">Only capture a known Sa. Capturing your own note makes it the reference.</p>
+<div id="goal">
+Target <select id="exercise" aria-label="Target note"><option value="0">Sa</option><option value="2">Re</option><option value="4">Ga</option><option value="12">Upper Sa</option></select>
+<p id="expected"></p>
+<p>Measured <strong id="note">—</strong></p><p id="pitch">Waiting for a steady tone</p>
+<div id="meter"><span hidden id="needle"></span></div>
+<div style="display:flex;justify-content:space-between"><span>Low</span><span>Target</span><span>High</span></div>
+<p id="relative"></p>
+</div>
+<p>Green zone = ±35 cents for this beginner drill. Hold for one second. 100 cents is one semitone.</p>
 <small>Equal temperament · A4 = 440 Hz</small>
 </aside></main>
-<script type="module" src="lab.js?v=4"></script></html>
+<script type="module" src="lab.js?v=5"></script></html>

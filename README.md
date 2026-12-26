@@ -19,6 +19,7 @@ Open [localhost:8765](http://127.0.0.1:8765/) in a desktop browser. No API key i
 1. Select camera and mic, local video or still frames. Sit facing the laptop with both hands, face and far end visible. Hold the bansuri at your lips. Automatic tracking starts without clicks.
 2. The gold line is the candidate shaft. Dashed rings are positions projected from a six-hole layout. Solid rings in auto mode are dark aperture candidates. Unknowns are expected when fingers or the tube hide the holes.
 3. If the fit drifts, choose Manual fallback. Mark the centres of two contrasting bands bracketing the holes, starting nearest the mouth, then the six hole centres in the same order. Reset returns to auto mode.
-4. For pitch play a known Sa, confirm using a tuner and choose Set from tone. 261.63 Hz is only a default. Mic-only mode works without vision. Stop releases devices.
+4. When the lab asks for a better view, pause. Keep the flute near your lips and roll it so all six open holes face the camera. Wait for confirmation or choose Skip. The mapping stays in memory until reset or an input change.
+5. Enter your known Sa in Hz and choose Sa, Re, Ga or Upper Sa. Leave it blank for measurement only. Use current as Sa copies the sound as your relative reference, so it cannot check whether that Sa is tuned. The lab compares directly to the chosen target using equal temperament, with a beginner tolerance of ±35 cents for one second. Mic-only mode also works. Stop releases devices.
 
 Media remains in this tab. The lab emits local measurement events. It does not send footage to a cloud model. Automated tests cover controlled geometry, failure cases and coach fixtures. Real-world accuracy is still being assessed.
