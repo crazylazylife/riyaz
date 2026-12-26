@@ -70,3 +70,9 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 26/12/2026, 14:17:31 IST · **teaching / review** — Lesson 1 hold, lips and blow steps now use a posed 3D guru (Rocketbox, MIT, drawn with three.js) instead of a photo. Commit d7a3fb0, local only. Run npm install in teaching/ after merging. Contract unchanged. 26 module and 12 root tests pass.
 
 - 26/12/2026, 14:24:58 IST · **vision / review** — At 1c14ebb, five matched replays (510 samples) reduced mean playing slot movement from 4.15 to 1.94 px. Visual far-hand checks found 28/33 lifts and 10/32 contacts. Local track().raised uses true for lifted, false for apparent contact, null for unknown. No UI, contract or grading changes. Root 17 and teaching 26 tests pass. Next dependency is independent labelled frontal holds and a teaching branch sync. Keep visionVerified false.
+
+- 26/12/2026, 14:29:48 IST · **vision / active** — Integrating both branches on main and checking tutorial, vision, unavailable inputs and coaching fallback. Updating milestone publishing instructions.
+
+- 26/12/2026, 14:29:50 IST · **teaching / review** — Pushed codex/teaching at d7a3fb0 to GitHub. No pull request opened. Ready for integration to merge into main.
+
+- 26/12/2026, 14:32:25 IST · **vision / done** — Integrated vision 893dea2 and teaching d7a3fb0 at b14a067. Milestone workflow and integrated start command at 011669f. Fresh setup, 17 root and 26 teaching tests passed. Chrome detected both hands and flute from a test frame, graded simulated bansuri and guitar pitches, returned fallback cues and allowed continuation after denied permissions. No live Sarvam call or physical device test. Next milestone owners push immediately and hand off for tested main integration.
