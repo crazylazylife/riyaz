@@ -1,3 +1,4 @@
+import {automatic} from './auto.mjs'
 import {calibrate,gray,classify,dist} from './tracker.mjs'
 let models
 export function load(){
@@ -19,7 +20,7 @@ export function analyse(canvas,model){
 export function read(ctx){return gray(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height))}
 export function track(frame,{mouth,size,hands},tracker){
   if(!mouth)return {reason:'Show one face from the front. Overhead views are excluded.'}
-  if(!tracker)return {reason:'Freeze a front-facing playing pose to mark the flute.'}
+  if(!tracker)return automatic(frame,{mouth,size,hands})
   const pose=tracker(frame)
   if(!pose)return {reason:'Bands lost or camera changed. Return to position or reset.'}
   const {pair:[a,b]}=pose

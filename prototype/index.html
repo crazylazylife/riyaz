@@ -13,26 +13,26 @@ canvas{display:block;width:100%;background:#112f2b;border-radius:10px;cursor:cro
 strong{font:normal 44px Georgia}input[type=range]{width:100%}input[type=number]{width:92px;padding:7px;font:inherit}
 hr{border:0;border-top:1px solid #ddd;margin:22px 0}#status{min-height:3em} @media(max-width:760px){main{grid-template-columns:1fr}}
 </style>
-<header><h1>Riyaz / Bansuri</h1><small>LOCAL PROTOTYPE · 02</small></header>
-<p>Sit facing your laptop. Keep your face, both hands and two contrasting flute bands in view. Camera, microphone and clips stay in this tab.</p>
+<header><h1>Riyaz / Bansuri</h1><small>AUTO TRACKING · 03</small></header>
+<p>Sit facing your laptop. Raise your bansuri to your lips. Keep your face, hands and the far end visible. Tracking starts automatically. Camera, microphone and clips stay in this tab.</p>
 <nav><button id="live">Camera + mic</button><button id="mic">Mic only</button><label>Open local clip<input hidden type="file" accept="video/*" id="file"></label><button class="secondary" id="stop">Stop</button></nav>
 <main><section>
 <video hidden playsinline id="video"></video><canvas width="960" height="540" id="frame"></canvas>
 <nav hidden id="transport" style="display:none"><button id="play">Play / pause</button><output id="time"></output><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Clip time"></nav>
 <p id="status" role="status">Choose a camera or clip. Face the screen and hold the flute at your lips.</p>
-<nav><button id="freeze" disabled>Freeze to mark</button><button id="undo" class="secondary" disabled>Undo</button><button class="secondary" id="reset">Reset tracking</button></nav>
-<p>Mark the centres of two distinctive bands bracketing the holes, near the mouth first. Then mark the six hole positions in order. Lift fingers briefly if needed. Turquoise lines follow the hands. Gold crosses track the bands.</p>
+<nav><button id="freeze" disabled>Manual fallback</button><button id="undo" class="secondary" disabled>Undo</button><button class="secondary" id="reset">Reset tracking</button></nav>
+<p>Automatic mode estimates hole centres along the shaft. Dashed rings are projected. Solid rings indicate a visible opening or a manually marked position. If the fit drifts, use Manual fallback to mark two bands and six holes from the mouth end. Reset returns to automatic mode.</p>
 <details><summary>Inspect still frames</summary>
 <p>Load consecutive images from the same view. The first can be used for calibration. Reset when the view changes.</p>
 <input id="image" type="file" accept="image/*"><input id="still" aria-label="Paste frame" placeholder="Paste image or image data URL" style="width:96%;margin:8px 0">
 </details>
 </section><aside>
 <b>01 / VISUAL ESTIMATE</b><p>Near the mouth → far end</p><div class="holes" id="holes"></div>
-<p>● Covered &nbsp; ○ Open &nbsp; ? Uncertain</p>
+<p>● Likely covered &nbsp; ○ Likely open &nbsp; ? Uncertain</p>
 <p><span id="report">MediaPipe loads locally when you start.</span><br> A covered hole may still leak air.</p>
 <hr><b>02 / MICROPHONE OR CLIP</b><p><strong id="note">—</strong></p><p id="pitch">Waiting for a steady tone</p>
 Sa (Hz) <input id="sa" type="number" min="60" max="1600" step="any" value="261.63"> <button id="tune" class="secondary" disabled>Set from tone</button>
 <p id="relative">Play a known Sa to calibrate.</p>
 <small>Equal temperament · A4 = 440 Hz</small>
 </aside></main>
-<script type="module" src="lab.js?v=3"></script></html>
+<script type="module" src="lab.js?v=4"></script></html>

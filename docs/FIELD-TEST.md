@@ -79,3 +79,16 @@ Raw estimates from the final pass, near-to-far, excluding calibration. 1 = likel
 ```
 
 Frames 13 and 14 show essentially the same apparent all-down pose. Frame 18 shows two distal fingers raised. These are plausible visual matches. No independent six-hole ground truth or airtight seal is available. A raised finger can still project onto a hole. The calibration pose itself produced a possible false contact at hole 4. Keep visionVerified false. The tracker has not passed the 24/30 independent holds gate. Next collect labelled holds with visible bands and two camera distances. Reject roll and test true overhead cuts independently. The face and mouth checks are heuristics, not viewpoint classification.
+
+## Dec 26 · Automatic mode, no manual marks
+
+The default path uses the detected mouth and hand direction to search for parallel shaft edges. It estimates the far end, projects a fixed relative six-hole layout and searches locally for dark openings. Dashed centres are geometric estimates. Aperture candidates can be shadows between fingers. Finger proximity does not establish a seal. No pitch or expected exercise is used for vision.
+
+Browser replay ran the local MediaPipe and tracking modules at a 960-pixel processing width. Each excerpt used 150 sequential player screenshots, including transitions and possible repeated poses. Silent local review exports replay samples at 12 fps. No images or recordings are tracked in Git.
+
+| Source and approximate start | Shaft candidate | Any hole state | Six states |
+|---|---:|---:|---:|
+| [Angled demonstration, 1:23](https://www.youtube.com/watch?v=BQkrHLE3hRY&t=83s) | 0/150 | 0/150 | 0/150 |
+| [Seated lesson, 4:14](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) | 106/150 | 105/150 | 0/150 |
+
+The first clip is a rejection check. Its steep handheld demonstration differs from the intended playing view. For the second clip, 45 samples had no state, 10 had one, 27 had two, 32 had three, 27 had four and 9 had five. These are coverage counts. No independent six-hole labels were available. Thresholds were adjusted on the same footage. The run cannot be compared directly to the prior manual 20-frame sample. Eight automated tests pass including controlled six-aperture scenes in both directions. Do not enable visionVerified. Next collect independent frontal holds with holes facing the lens before playing, then measure position error and incorrect confident states as the tube rotates.

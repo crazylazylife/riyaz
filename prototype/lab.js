@@ -17,7 +17,7 @@ function showHoles(states=[]) {
 }
 function reset(){
   points=[];tracker=frozen=previous=null
-  el('undo').disabled=true;el('freeze').textContent='Freeze to mark'
+  el('undo').disabled=true;el('freeze').textContent='Manual fallback'
   showHoles();say('Face the camera with the flute at your lips.')
 }
 async function initialise(){
@@ -64,7 +64,7 @@ async function start(mode,file){
     if(token!==generation)return
     analyser=audio.createAnalyser(); analyser.fftSize=4096
     samples=new Float32Array(analyser.fftSize); source.connect(analyser)
-    say(mode==='mic'?'Mic active. Play one sustained note.':'Freeze to mark the bands and holes.')
+    say(mode==='mic'?'Mic active. Play one sustained note.':'Raise the flute to your lips for automatic detection.')
   }catch(e){if(token===generation){stop(); say('Input unavailable. Check browser permissions and device. '+e.message)}}
 }
 // Normalised autocorrelation, first strong local peak. Reject quiet or irregular blocks.
@@ -146,7 +146,7 @@ canvas.onclick=e=>{
   if(points.length<8)return promptPoint()
   try{paint();tracker=calibrate(read(ctx),points)}
   catch(err){points.pop();say(err.message+' Undo or retry.');return}
-  frozen=null;previous=null;el('undo').disabled=true;el('freeze').textContent='Freeze to mark'
+  frozen=null;previous=null;el('undo').disabled=true;el('freeze').textContent='Manual fallback'
 }
 async function inspect(src){
   const img=new Image()
@@ -183,12 +183,18 @@ function render(){
       for(let i=end-3;i<=end;i++)line(hand[i===end-3?0:i-1],hand[i],'#60f6cb')
     }
   }
-  result.pair?.forEach((p,i)=>mark(p,i,'#ffc34d'))
-  result.holes?.forEach((p,i)=>mark(p,i+2,{'●':'#ff966a','○':'#69ffd9'}[result.states?.[i]]||'white'))
+  if(result.auto)line(...result.pair,'#ffc34d')
+  else result.pair?.forEach((p,i)=>mark(p,i,'#ffc34d'))
+  result.holes?.forEach((p,i)=>{
+    ctx.setLineDash(result.auto&&!result.visible[i]?[3,3]:[])
+    mark(p,i+2,{'●':'#ff966a','○':'#69ffd9'}[result.states?.[i]]||'white')
+    ctx.setLineDash([])
+  })
   showHoles(result.states)
   if(!still)emitFrame(obs,result)
   el('report').textContent='Frame '+(++frameNumber)+' · '+(obs.mouth?'Face in view':'Check face')+' · '+obs.hands.length+(obs.hands.length===1?' hand':' hands')+(result.scores?' · band match '+result.scores.map(n=>n.toFixed(2)).join(' / '):'')
-  say(result.reason||'Tracking · '+result.states.filter(s=>s!=='?').length+' of 6 holes estimated. Check circles for drift.')
+  const mode=result.auto?'Auto · '+result.visible.filter(Boolean).length+' visible openings':'Manual'
+  say(result.reason||mode+' · '+result.states.filter(s=>s!=='?').length+' of 6 states estimated. Check alignment.')
 }
 function tick(t){
   requestAnimationFrame(tick)
