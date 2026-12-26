@@ -3,12 +3,15 @@ import {calibrate,gray,classify,dist} from './tracker.mjs'
 let models
 const streams=new WeakMap(), observations=new WeakMap()
 export function resetTracking(canvas){streams.delete(canvas)}
+export {lipPoints,placement,calibration} from './placement.mjs'
 export function load(){
-  return models??=import('./vendor/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker,FaceDetector})=>{
+  return models??=import('./vendor/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker,FaceDetector,FaceLandmarker})=>{
     const wasm=await FilesetResolver.forVisionTasks('./vendor/wasm')
     const hands=await HandLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'./vendor/hands.task'},numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35})
     const face=await FaceDetector.createFromOptions(wasm,{baseOptions:{modelAssetPath:'./vendor/face.tflite'},minDetectionConfidence:.35})
-    return {hands,face}
+    const lips=await FaceLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'./vendor/lips.task'}})
+      .catch(()=>null)
+    return {hands,face,lips}
   })
 }
 export function analyse(canvas,model){

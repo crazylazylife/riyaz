@@ -102,3 +102,34 @@ test('shaft follows the tube through occlusion with an offset mouth landmark',()
     }
   }
 })
+
+import {calibration,placement} from '../prototype/placement.mjs'
+test('lower lip check uses the tube edge even with a biased coarse mouth point',()=>{
+  const points=[[400,140],[400,146],[400,148],[400,155]]
+  for(const sign of [-1,1])for(const bias of [-20,0,20]){
+    const obs={size:150,mouth:[400,150+bias]}
+    const at=y=>({pair:[[400,y],[400+sign*300,y]],r:10})
+    assert.equal(placement(obs,at(165),points),true)
+    assert.equal(placement(obs,at(146),points),'lipsDown')
+    assert.equal(placement(obs,at(182),points),'lipsUp')
+    assert.equal(placement(obs,at(165),null),null)
+    assert.equal(placement(obs,{...at(165),tips:Array(6).fill(null)},points),null)
+  }
+})
+test('tutorial requests a roll only for persistent ambiguity and remembers the confirmed layout',()=>{
+  const [frame,obs]=scene(),pose=automatic(frame,obs)
+  const blank={...frame,g:new Uint8Array(frame.g.length).fill(140)}
+  const weak={...pose,visible:Array(6).fill(false),states:Array(6).fill('?'),raised:Array(6).fill(null)}
+  for(const enabled of [true,false]){
+    const scan=calibration()
+    for(let i=0;i<9;i++)assert.ok(!scan.update(blank,obs,weak,i*100,enabled).request)
+    assert.equal(scan.update(blank,obs,weak,900,enabled).request,enabled)
+    for(let t=1100;t<=1300;t+=100)scan.update(frame,obs,pose,t,enabled)
+    assert.equal(!!scan.layout,enabled)
+    for(let t=1400;t<4000;t+=100)assert.ok(!scan.update(blank,obs,weak,t,enabled).request)
+  }
+  const scan=calibration()
+  for(let t=0;t<3000;t+=100)assert.ok(!scan.update(blank,obs,{...weak,raised:Array(6).fill(true)},t,true).request)
+  for(let t=3000;t<=3200;t+=100)scan.update(frame,obs,pose,t,true)
+  assert.equal(scan.layout.length,6)
+})
