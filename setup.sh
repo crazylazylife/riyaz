@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 npm ci --ignore-scripts
+npm --prefix teaching ci --ignore-scripts
 mkdir -p prototype/vendor
 cd prototype/vendor
 cp ../../node_modules/@mediapipe/tasks-vision/vision_bundle.mjs .

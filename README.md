@@ -1,20 +1,24 @@
 # Riyaz · Learn a New Skill
 
-Browser prototype for seated bansuri practice. It uses local MediaPipe models for hands and face, automatic shaft detection with optional two-band tracking and independent single-tone pitch detection. Hole estimates are experimental. Guitar lessons and Sarvam coaching are being developed separately.
+Riyaz teaches beginner bansuri and guitar through a single browser tutorial. It checks pitch locally, uses MediaPipe for bansuri posture and supports Sarvam coaching. Experimental hole estimates remain outside grading.
 
 [Shared progress](PROGRESS.md) · [Agent ownership](AGENTS.md) · [Integration API](contracts/README.md) · [Teaching handoff](teaching/README.md) · [Scope](docs/SCOPE.md) · [Tests](docs/FIELD-TEST.md) · [Hackathon](docs/HACKATHON.md) · [Update drafts](updates/README.md)
 
 ## Run locally
 
-Use Node 20+, npm, Python 3, curl and shasum on macOS or Linux. The first command downloads pinned MediaPipe assets from Google and verifies model hashes. Serve only the prototype directory.
+Use Node 20.12 or newer, npm, curl and shasum on macOS or Linux. Setup installs both dependency sets and verifies the pinned MediaPipe models.
 
 ```sh
 sh setup.sh
-npm test
+npm run test:all
 npm start
 ```
 
-Open [localhost:8765](http://127.0.0.1:8765/) in a desktop browser. No API key is required. Stop the server with Ctrl+C.
+Open [the tutorial](http://127.0.0.1:8787/tutorial/). Choose bansuri or guitar. Without a key the tutorial uses text and prepared corrections. See [Sarvam setup](teaching/README.md) for optional voice and live coaching. Stop the server with Ctrl+C.
+
+## Developer tracking lab
+
+With Python 3 installed, run `npm run lab` and open [the tracking lab](http://127.0.0.1:8765/). This isolates camera and pitch measurements for debugging.
 
 1. Select camera and mic, local video or still frames. Sit facing the laptop with both hands, face and far end visible. Hold the bansuri at your lips. Automatic tracking starts without clicks.
 2. The gold line is the candidate shaft. Dashed rings are positions projected from a six-hole layout. Solid rings in auto mode are dark aperture candidates. Unknowns are expected when fingers or the tube hide the holes.
