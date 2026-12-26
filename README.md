@@ -2,7 +2,7 @@
 
 Riyaz teaches beginner bansuri and guitar through a single browser tutorial. It checks pitch locally, uses MediaPipe for bansuri posture and supports Sarvam coaching. Experimental hole estimates remain outside grading.
 
-[Shared progress](PROGRESS.md) · [Agent ownership](AGENTS.md) · [Integration API](contracts/README.md) · [Teaching handoff](teaching/README.md) · [Scope](docs/SCOPE.md) · [Tests](docs/FIELD-TEST.md) · [Hackathon](docs/HACKATHON.md) · [Update drafts](updates/README.md)
+[Guitar tracking plan](docs/GUITAR-TRACKING.md) · [Shared progress](PROGRESS.md) · [Agent ownership](AGENTS.md) · [Integration API](contracts/README.md) · [Teaching handoff](teaching/README.md) · [Scope](docs/SCOPE.md) · [Tests](docs/FIELD-TEST.md) · [Hackathon](docs/HACKATHON.md) · [Update drafts](updates/README.md)
 
 ## Run locally
 
