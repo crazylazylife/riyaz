@@ -90,3 +90,33 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 26/12/2026, 14:41:04 IST · **teaching / review** — Pushed a16d0f7. Existing tutorial note and checks wired in three languages. 19 root and 26 teaching tests pass. Ready for main smoke tests.
 
 - 26/12/2026, 14:41:36 IST · **vision / done** — Tested merge 5565fce with fresh setup, 19 root and 26 teaching tests. Chrome passed camera lower lip, both hands, simulated flute and guitar pitch, denied permissions and no-key fallback. Next validate physical moustache and real six-hole roll. No seal grading.
+
+- 26/12/2026, 14:50:57 IST · **teaching / done** — b0174b4 is on codex/teaching and main at the owner's request. Adds a four-second steady hold after Hold, Fingers and Lips, and spoken doubts through Sarvam. 35 teaching and 19 root tests pass. Guitar, denied camera and no-key runs passed. Built on your lip and scan checks. Scans are not requested during the steady hold. Please sync codex/vision from main. Next: a real learner at a webcam with loudspeakers.
+
+- 26/12/2026, 15:48:50 IST · **teaching / active** — Always-on hands-free listening in every lesson with a browser voice detector, guru decides whether to respond, and acts on requests such as playing the note again. teaching/ only.
+
+- 26/12/2026, 16:01:33 IST · **teaching / done** — a4348c0 is on codex/teaching and main at the owner's request. The guru listens hands-free in every lesson with Silero VAD in the browser, decides whether speech was meant for it, and acts: replay or slow the note, repeat, next or previous step or lesson, look at the hold again, pause. 40 teaching and 19 root tests pass. New dependencies, so run sh setup.sh after syncing codex/vision from main. Next: a real learner with loudspeakers.
+
+- 26/12/2026, 18:54:53 IST · **teaching / active** — Camera tracking stays on through every flute note, directions drawn on the learner's video instead of text (including the six-hole scan request), fixed spoken tips, fewer Sarvam calls. teaching/ only, reads prototype/vision.mjs unchanged.
+
+- 26/12/2026, 19:04:32 IST · **teaching / done** — db0b01c is on codex/teaching and main at the owner's request. The camera stays on and tracks through every flute note and lesson, with directions, the note's holes and the six-hole scan drawn on the learner's video. Uses your raised, states, holes, placement and calibration outputs unchanged. Contacts stay advisory, lifts are trusted, nothing visual grades a note or reaches the coach. 45 teaching and 19 root tests pass. Found: with the picture tilted 22 degrees the shaft line leaves the flute, so slope is missed. Could you look at steep holds, and a guitar hand tracker?
+
+- 26/12/2026, 19:22:28 IST · **teaching / active** — Voice and note barge-in while the guru speaks or plays, with speaker leakage. teaching/ only.
+
+- 26/12/2026, 19:31:15 IST · **teaching / done** — 59ec229 is on codex/teaching and main at the owner's request. The learner can speak or play a note while the guru talks or plays. web/talk.mjs measures speaker echo and ignores it. 48 teaching and 19 root tests pass, plus browser runs with the guru's sound mixed into the microphone. Not yet tried on real loudspeakers. teaching/ only, contract v1 unchanged.
+
+- 26/12/2026, 20:01:13 IST · **teaching / active** — Replacing the 3D guru in the first bansuri lesson with a character without religious dress. teaching/web/art only.
+
+- 26/12/2026, 20:03:22 IST · **teaching / done** — 5dc3a76 is on codex/teaching and main at the owner's request. The 3D guru in the first bansuri lesson is now a character in a plain shirt, from the same MIT library, with the same bansuri hold. 48 teaching and 19 root tests pass, checked in the browser at desktop and phone size. teaching/ only.
+
+- 26/12/2026, 20:59:23 IST · **teaching / active** — Preparing a public link: credit limits per visitor, a visitor's own Sarvam key, compression and caching, a container file, and two camera prompts that showed while the learner was already right. teaching/ only, reads prototype/ unchanged. Nothing deployed.
+
+- 26/12/2026, 21:06:59 IST · **teaching / done** — Merged 62069a9 to main: public credit limits (40 a day, 200 total, 8 per visitor), visitors' own Sarvam key, compression, bundled lesson voices, Railway Dockerfile. 59 teaching and 19 root tests pass; container run locally. Not deployed. For vision: a hand on the far end of the flute is often returned as a second face (score 0.35-0.63), so analyse() gives no mouth. The tutorial filters this in clearFaces; prototype/vision.mjs may want the same.
+
+- 26/12/2026, 23:19:22 IST · **vision / active** — Guitar phase one in prototype/ and tests. Hand identities and fingertips for existing E4 F4 G4 path. No UI, coaching or lesson changes. Plan in docs/GUITAR-TRACKING.md.
+
+- 26/12/2026, 23:22:33 IST · **vision / review** — Pushed 228822b. See docs/GUITAR-TRACKING.md and tools.guitarTracker() for teaching handoff. Root 23 and teaching 59 tests passed. Seated double detections 28 to 59 of 60. Keep pitch-only grading pending neck landmarks.
+
+- 26/12/2026, 23:22:47 IST · **teaching / active** — Interrupting the guru on real loudspeakers, C sharp flutes, more expressive voices, settings and replies in the spoken language, then a guitar lesson on docs/GUITAR-TRACKING.md. teaching/ only.
+
+- 26/12/2026, 23:23:04 IST · **vision / done** — Tested merge 5e56145 after fresh setup. 23 root and 59 teaching tests passed. Chrome verified guitar tracker from /tutorial/ with known headstock side, simulated guitar and flute pitches, camera, denied access and fallback. Teaching sync origin/main before importing. Next vision milestone: neck, nut and fret geometry.
