@@ -69,6 +69,15 @@ test('the gate needs steady evidence, tolerates lost frames and names the main f
   assert.equal(blind.finished, false)
   assert.deepEqual(blind.advice(t), {item: 'near', key: 'flute', unseen: true})
 })
+test('only the far hand may be left unchecked, and it is never counted as right', () => {
+  const g = new Gate(['near', 'far'])
+  assert.equal(g.skip('near'), false)
+  for (let t = 0; t < 3000; t += 120) g.push(t, {near: true, far: null})
+  assert.equal(g.finished, false)
+  assert.equal(g.skip('far'), true)
+  assert.equal(g.finished, true)
+  assert.equal(g.done.has('far'), false)
+})
 const wave = (hz, level = .2) => Float32Array.from({length: 4096}, (_, i) => level * Math.sin(2 * Math.PI * hz * i / 48000))
 const noise = level => { let s = 7; return Float32Array.from({length: 4096}, () => ((s = s * 16807 % 2147483647) / 2147483647 - .5) * level) }
 test('silence, hiss and tone are told apart', () => {

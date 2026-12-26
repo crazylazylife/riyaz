@@ -150,5 +150,6 @@
   "ui.item.tone": "एक साफ़ आवाज़",
   "ui.loadingMic": "माइक खुल रहा है…",
   "ui.item.nearSeen": "बायाँ हाथ दिख रहा है",
-  "ui.item.farSeen": "दायाँ हाथ दिख रहा है"
+  "ui.item.farSeen": "दायाँ हाथ दिख रहा है",
+  "ui.unchecked": "जाँचा नहीं गया"
 }

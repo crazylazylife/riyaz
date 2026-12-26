@@ -62,13 +62,14 @@ export const CHECKS = {
   fingers: ['near', 'far'],
   lips: ['lips', 'head']
 }
+const OPTIONAL = new Set(['far', 'farSeen'])
 const UNSEEN = {nearSeen: 'hands', farSeen: 'hands', near: 'hands', far: 'hands'}
 
 // Collects frames. An item is settled once it was right in most of the frames where it could be seen,
 // so one lost or lucky frame neither fails nor passes anyone.
 export class Gate {
   constructor(items, {windowMs = 6000, frames = 5, share = .7, spanMs = 1200, wrong = .6, patienceMs = 4000} = {}) {
-    Object.assign(this, {items, windowMs, frames, share, spanMs, wrong, patienceMs, seen: [], done: new Set(), start: null})
+    Object.assign(this, {items, windowMs, frames, share, spanMs, wrong, patienceMs, seen: [], done: new Set(), skipped: new Set(), start: null})
   }
   push(timeMs, values) {
     this.start ??= timeMs
@@ -82,11 +83,13 @@ export class Gate {
     }
     return this.finished
   }
-  get finished() { return this.items.every(i => this.done.has(i)) }
+  get finished() { return this.items.every(i => this.done.has(i) || this.skipped.has(i)) }
+  // The camera often loses the far hand behind the flute. After asking once, go on and say it was not checked.
+  skip(item) { if (!OPTIONAL.has(item)) return false; this.skipped.add(item); return true }
   // The first unsettled item and what is mostly wrong with it. Between right and clearly wrong, the guru keeps looking. Nothing is said before the view has filled up.
   advice(timeMs) {
     if (this.start === null || timeMs - this.start < this.patienceMs) return null
-    const item = this.items.find(i => !this.done.has(i))
+    const item = this.items.find(i => !this.done.has(i) && !this.skipped.has(i))
     if (!item) return null
     const known = this.seen.map(s => s.values[item]).filter(v => v !== null && v !== undefined)
     if (known.length < this.frames) {

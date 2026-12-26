@@ -189,12 +189,12 @@ async function showStep() {
 /* ---------- checking the body by camera, and the breath by ear ---------- */
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const GAP = 7000, TRIES = 3
-function checklist(items, done, current) {
+function checklist(items, done, current, skipped = () => false) {
   $('checks').hidden = false
   $('checks').replaceChildren(...items.map((text, i) => {
     const li = document.createElement('li')
     li.textContent = text
-    if (done(i)) { li.className = 'done'; li.setAttribute('aria-label', `${text}: ${ui.confirmed}`) } else if (i === current) li.className = 'now'
+    if (done(i)) { li.className = 'done'; li.setAttribute('aria-label', `${text}: ${ui.confirmed}`) } else if (skipped(i)) { li.className = 'skipped'; li.title = ui.unchecked; li.setAttribute('aria-label', `${text}: ${ui.unchecked}`) } else if (i === current) li.className = 'now'
     return li
   }))
 }
@@ -223,13 +223,13 @@ async function showCheck(step, mine) {
 
   $('lesson').classList.add('seeing')
   $('scene').append(camera.canvas)
-  $('note').textContent = ui.watching
+  $('note').textContent = sound ? '' : ui.watching
   const items = sound ? null : CHECKS[step.check], gate = sound ? null : new Gate(items)
   const breaths = sound ? new Breaths({count: step.check === 'breaths' ? 5 : 1, saHz: choice.saHz}) : null
-  let speaking = true, spokenAt = 0, tries = 0
+  let speaking = true, spokenAt = 0, tries = 0, asked = null
   const show = () => sound
     ? checklist(step.check === 'breaths' ? ['1', '2', '3', '4', '5'] : [ui['item.tone']], i => i < breaths.done, breaths.done)
-    : checklist(items.map(i => ui['item.' + i]), i => gate.done.has(items[i]), items.findIndex(i => !gate.done.has(i)))
+    : checklist(items.map(i => ui['item.' + i]), i => gate.done.has(items[i]), items.findIndex(i => !gate.done.has(i) && !gate.skipped.has(i)), i => gate.skipped.has(items[i]))
   show()
   // The mirror runs from the start. Judging waits until the guru has finished, so the learner can listen first.
   say(step).then(async heard => { if (!heard) await wait(step.text.length * 45); speaking = false; spokenAt = performance.now() })
@@ -240,7 +240,7 @@ async function showCheck(step, mine) {
       $('note').textContent = sound ? ui.listening : ui.watching
       const before = sound ? breaths.done : gate.done.size
       const finished = sound ? breaths.push(now, camera.listen()) : gate.push(now, values || {})
-      if ((sound ? breaths.done : gate.done.size) !== before) show()
+      if ((sound ? breaths.done : gate.done.size) !== before) { show(); spokenAt = now; tries = 0 }
       if (finished) {
         $('note').textContent = sound ? ui.heard : ui.confirmed
         const praise = lesson.checks.good
@@ -251,7 +251,9 @@ async function showCheck(step, mine) {
         return
       }
       const advice = now - spokenAt > GAP && (sound ? breaths : gate).advice(now)
-      if (advice) {
+      if (advice?.unseen && advice.item === asked && gate.skip(asked)) show()
+      else if (advice) {
+        asked = advice.unseen ? advice.item : null
         if (++tries > TRIES) { $('note').textContent = ui.unsure; onward(true); spokenAt = Infinity } else {
           speaking = true
           tell(lesson.checks[advice.key]).then(() => { speaking = false; spokenAt = performance.now() })

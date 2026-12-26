@@ -31,20 +31,35 @@ Audition the voices before choosing defaults in src/voices.mjs. Have a speaker o
 
 | Teaching, this folder | Vision and integration |
 |---|---|
-| Lessons, order, languages, pass and retry ladder | Camera, microphone, pitch and hole measurements |
-| Tutorial screens, diagrams, reference notes, guru voice | Listening for one attempt, grading it, calling the coach |
-| Coach and speech service, credit limits | App routes, single origin, contract changes |
+| Lessons, order, languages, pass and retry ladder | Hand, face, flute-line and hole measurements in prototype/vision.mjs |
+| Tutorial screens, diagrams, reference notes, guru voice | Accuracy of those measurements, and the test bench at prototype/index.html |
+| Coach and speech service, credit limits | Contract changes |
 
-An earlier stand-in grader was removed from this folder. It remains in commit 44fd430 at web/attempt.mjs, with tests, if integration wants it.
+This page is the one learner screen, by the owner's decision on 26 Dec 2026. The lab at prototype/ is a test bench for tracking.
 
-## Connecting the app
+## Camera checks
+
+The first flute lesson opens the camera, shows the learner beside the picture and continues by itself. It needs the models from `sh setup.sh` at the root. Without them, or without permission, the learner compares with the picture and taps Continue.
+
+| Step | Confirmed by | What it cannot tell |
+|---|---|---|
+| Hold | Flute line at the lips, each hand along it, slope, head tilt | Thumbs, wrists, shoulders |
+| Fingers | Which part of index, middle and ring crosses the flute line | Whether a hole is airtight. The right hand is often hidden and may be marked not checked |
+| Lips | Height of the flute line against the mouth | The breath hole itself, how much the lip covers, the angle of the air |
+| Blow, riyaz | A steady tone for one second, once and then five times | Which note it is |
+
+An item needs 70% good frames out of those where it can be seen. A correction needs 60% bad ones. Between the two the guru stays quiet. Limits in web/posture.mjs come from one experienced player's clip and were tried on that same clip, so they are not an accuracy result.
+
+## Replacing the listener
+
+web/practice.mjs listens, grades and calls the coach. Integration can replace it.
 
 1. Serve the module on the app's origin. Either forward /tutorial/ and /api/ to port 8787, or mount the handler: `createHandler(services())` from server.mjs and src/setup.mjs is a plain (req, res) function.
 2. Load a script on the tutorial page, or run it from the app, that connects one function:
 
 ```js
 import {connectPractice} from '/tutorial/tutor.mjs'
-connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz}, {signal, onPitch}) => {
+connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz, phrase}, {signal, onPitch}) => {
   // Listen for one attempt at target. Call onPitch(hz or null) for the live display.
   // Grade it, then call the existing coach client.
   return {pass, heard, cue} // cue is a v1 cue or null. Return null if nothing can listen now.
@@ -63,6 +78,8 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz}
 
 ## Not yet verified
 
-Live Sarvam speech was checked in all six voices, and live corrections once each in English, Hindi and Bengali (25 Dec 2026). No real flute, guitar or microphone has been tested. Native speakers have not reviewed the text. Corrections use pitch and hold time only and ignore finger estimates. The practice hook has been tried with simulated results only.
+Live Sarvam speech was checked in all six voices, and live corrections once each in English, Hindi and Bengali (25 Dec 2026). No real flute, guitar or microphone has been tested: the full first lesson and note grading were run with a local clip as the camera and generated tones as the sound. No learner with a wrong hold has been filmed, so corrections are tested on constructed joints only. Native speakers have not reviewed the text. The coach receives pitch and hold time only, never finger estimates.
+
+Finger placement follows [Ninad's bansuri notes](https://ninadbansuri.blogspot.com/2016/03/how-to-play-bansuri.html), which show the flat-finger style. [Fingertip playing is also an accepted style](https://bansurimyousuf.blogspot.com/2011/09/how-to-hold-bansuri.html). We teach one so that the advice is consistent.
 
 Design notes and references are in [docs/DESIGN.md](docs/DESIGN.md).

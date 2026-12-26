@@ -97,3 +97,6 @@ svg text.number{fill:var(--white);font-weight:700}
 #checks .done::before{content:"✓";font:700 12px/12px var(--plain);text-align:center;color:var(--white);background:var(--ink)}
 @media(max-width:760px){.seeing #scene{flex-direction:column}.seeing #scene>svg,.mirror{width:100%}.mirror{border-left:0;border-top:3px solid var(--ink)}#checks{flex-direction:column}#checks li{justify-content:flex-start}#checks li+li{border-left:0;border-top:2px solid var(--ink)}}
 @media(prefers-reduced-motion:reduce){.flow{animation:none}}
+
+#checks .skipped{opacity:.75}#checks .skipped::before{content:"–";font:700 13px/11px var(--plain);text-align:center}
+#ownSa+button{margin-left:8px}

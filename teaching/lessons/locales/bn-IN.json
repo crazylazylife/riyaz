@@ -150,5 +150,6 @@
   "ui.item.tone": "একটি পরিষ্কার আওয়াজ",
   "ui.loadingMic": "মাইক খুলছে…",
   "ui.item.nearSeen": "বাঁ হাত দেখা যাচ্ছে",
-  "ui.item.farSeen": "ডান হাত দেখা যাচ্ছে"
+  "ui.item.farSeen": "ডান হাত দেখা যাচ্ছে",
+  "ui.unchecked": "দেখা হয়নি"
 }
