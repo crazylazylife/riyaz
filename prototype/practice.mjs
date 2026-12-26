@@ -55,7 +55,9 @@ export function practice(){
       // A lift or loss of alignment removes it immediately.
       const states=result.states.map((s,i)=>{
         counts[i]=s===previous[i]?counts[i]+1:1
-        return s==='●'&&counts[i]<3?'?':s
+        // Automatic finger evidence already requires three samples.
+        const confirmed=result.raised?.[i]===false
+        return s==='●'&&!confirmed&&counts[i]<3?'?':s
       })
       previous=result.states
       const uncertain=states.filter(s=>s==='?').length>=2

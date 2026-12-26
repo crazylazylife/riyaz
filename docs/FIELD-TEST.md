@@ -117,3 +117,21 @@ Both versions found the flute in the same seated samples (zero-based 38–143) a
 A short line can make the tutorial assign a single near hand to the far side. Prefer the two-wrist comparison. A crossing means the projected finger intersects the projected axis. It cannot establish a seal or even contact.
 
 A manual spot check interpolated the visible tube centre between x=450 and 700, then compared vertical offsets at x=510 and 600 in samples 44, 52, 61, 69, 75, 82, 90, 98, 106, 114, 122, 130, 138 and 142. Mean absolute offset fell from roughly 4.6 to 2.5 pixels and worst from 23.6 to 6.5. Several small offsets increased. These are approximate development measurements on one player. Test independent front-facing webcam footage, lifted fingers, hand loss and latency before grading.
+
+## Six-hole replay on five YouTube excerpts
+
+Baseline f7cdd4b and current track() ran on the same 960 px wide images and cached MediaPipe observations. One fresh memory object per clip, sample elapsed milliseconds, no manual marks, no roll, no microphone. The replay compares raw automatic tracking before the lab's additional practice logic. Only the baseline lift loop was instrumented to record which indices it assigned. Videos are silent 10 fps review copies. Images, recordings and landmarks stay out of Git.
+
+| Source and approximate start | Frames | Mean movement before → after, px |
+|---|---:|---:|
+| [Music Paathshala](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) | 150 | 4.34 → 2.50 |
+| [Divine Bansuri](https://www.youtube.com/watch?v=P2MBTF3LPmM&t=564s) | 90 | 4.89 → 1.96 |
+| [Sargam lesson](https://www.youtube.com/watch?v=w1M587oARx0&t=5s) | 90 | 2.83 → 0.91 |
+| [Alankar](https://www.youtube.com/watch?v=ma2yfC9vXfk&t=1s) | 90 | 4.50 → 2.31 |
+| [Madhu Chapai, demonstration away from lips](https://www.youtube.com/watch?v=mQ9ch7ptMHM&t=395s) | 90 | 7.85 → 3.02 |
+
+The first four clips had 2,232 adjacent slot comparisons. Their mean Euclidean displacement fell from 4.15 to 1.94 px. This includes real motion and tracking lag. A manual horizontal check of seven visible far openings on Divine Bansuri frames 38, 48 and 70 gave approximately 2.5 → 2.9 px mean absolute error. One projected centre missed by about 14 px. Stability alone cannot establish precise alignment. The demonstration yielded 158 individual coverage calls before and zero after. The earlier angled control remained excluded in 150/150 samples in a separate check.
+
+Across 24 selected frames, 65 far-hand positions could be judged approximately by eye. The detector found 15 → 28 of 33 lifts and 8 → 10 of 32 apparent contacts. Misses include abstentions. These clips were used during development. No independent seal labels, near-hand recall estimate or live latency measurement. The tutorial currently takes only pair. The optional local six-entry raised array has true for a lift, false for apparent contact and null for uncertainty. A lift alone leaves a hidden hole unknown. Keep visionVerified false and the coaching contract unchanged.
+
+To rescore saved private measurements run node tools/score-holes.mjs with five JSON paths in table order. Each file is an array of {i,r} records with zero-based sample index i and r containing baseline and candidate track results in order. For the old classifier, record lifted as the indices assigned in its final lifts loop. No images or learner identifiers are needed for scoring.

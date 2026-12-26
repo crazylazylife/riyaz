@@ -1,6 +1,8 @@
 import {automatic,locate} from './auto.mjs'
 import {calibrate,gray,classify,dist} from './tracker.mjs'
 let models
+const streams=new WeakMap(), observations=new WeakMap()
+export function resetTracking(canvas){streams.delete(canvas)}
 export function load(){
   return models??=import('./vendor/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker,FaceDetector})=>{
     const wasm=await FilesetResolver.forVisionTasks('./vendor/wasm')
@@ -17,12 +19,16 @@ export function analyse(canvas,model){
   const face=faces.length===1?faces[0]:null
   const obs={hands,mouth:face&&xy(face.keypoints[3]),size:face?.boundingBox.width}
   if(face&&hands.length)obs.hands=zoom(canvas,model,obs)
+  if(!streams.has(canvas))streams.set(canvas,{})
+  observations.set(obs,streams.get(canvas))
   return obs
 }
 export function read(ctx){return gray(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height))}
-export function track(frame,{mouth,size,hands},tracker,positions){
+export function track(frame,obs,tracker,positions,memory=observations.get(obs)??{},time){
+  const {mouth,size,hands}=obs
+  if(!mouth||tracker)memory.last=null
   if(!mouth)return {reason:'Show one face from the front. Overhead views are excluded.'}
-  if(!tracker)return automatic(frame,{mouth,size,hands},positions)
+  if(!tracker)return automatic(frame,obs,positions,memory,time)
   const pose=tracker(frame)
   if(!pose)return {reason:'Bands lost or camera changed. Return to position or reset.'}
   const {pair:[a,b]}=pose

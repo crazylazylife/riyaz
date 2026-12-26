@@ -6,7 +6,7 @@ function emitFrame(obs,result){
   const time=url?v.currentTime*1000:performance.now()-startedAt
   window.dispatchEvent(new CustomEvent('riyaz:frame',{detail:frame(time,hz,obs,result)}))
 }
-import {load,analyse,calibrate,track,read} from './vision.mjs'
+import {load,analyse,calibrate,track,read,resetTracking} from './vision.mjs'
 // Throwaway feasibility probe. No network, recording or persistent storage.
 const el = id => document.getElementById(id)
 let v = el('video')
@@ -18,6 +18,7 @@ function showHoles(states=[]) {
   el('holes').innerHTML=Array.from({length:6},(_,i)=>'<span>'+(i+1)+'<br>'+(states[i]||'?')+'</span>').join('')
 }
 function reset(){
+  resetTracking(canvas)
   points=[];tracker=frozen=previous=null
   session=practice();el('guide').hidden=el('skip').hidden=true;noticeUntil=0
   el('undo').disabled=true;el('freeze').textContent='Manual fallback'
@@ -56,7 +57,7 @@ async function start(mode,file){
       source=audio.createMediaElementSource(v); source.connect(audio.destination)
       v.onloadedmetadata=()=>{el('seek').max=v.duration; el('transport').style.display='flex'}
       v.onerror=()=>say('Cannot decode this file. Try an MP4 with H.264 video and AAC audio.')
-      v.onpause=clearPitch; v.onseeking=()=>{clearPitch();session=practice();el('guide').hidden=el('skip').hidden=true}
+      v.onpause=clearPitch; v.onseeking=()=>{resetTracking(canvas);clearPitch();session=practice();el('guide').hidden=el('skip').hidden=true}
       v.src=url=URL.createObjectURL(file)
     }else{
       const media=await navigator.mediaDevices.getUserMedia({video:mode==='live',audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})

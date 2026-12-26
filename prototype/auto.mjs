@@ -1,4 +1,5 @@
-import {classify,dist} from './tracker.mjs'
+import {steady,playingFingers,adjust,assess} from './fingering.mjs'
+import {dist} from './tracker.mjs'
 
 // Longitudinal layout prior, measured from the blowing point to the far rim.
 // Centres on the hidden side of a round tube are projections, not observations.
@@ -54,38 +55,61 @@ export function locate(frame,{mouth,size,hands}){
   return pose && refine(frame,pose,size)
 }
 
-export function automatic(frame,obs,positions=layout){
-  const pose=locate(frame,obs)
+export function automatic(frame,obs,positions=layout,memory={},time=performance.now()){
+  let pose=locate(frame,obs)
+  if(!pose)memory.last=null
   if(!pose)return {reason:'Looking for a flute near the lips. Face the camera with both hands in view.'}
+  if(memory.layout!==positions)memory.last=null
+  memory.layout=positions
+  const raw=pose
+  pose=steady(raw,memory,time)
+  const fingers=playingFingers(pose,obs.hands)
+  if(fingers&&positions===layout)positions=adjust(positions,fingers,memory)
   const {pair:[a,b],r}=pose
   const length=dist(a,b)
   const holes=positions.map(t=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])-r*.61])
-  if(length<130)return {reason:'Move closer to the camera.'}
+  if(length<130){memory.last=null;return {reason:'Move closer to the camera.'}}
   // Snap to dark round apertures only if brighter bamboo surrounds them.
-  const {g,width:w}=frame
-  const visible=holes.map(([x,y],i)=>{
+  const {g,width:w,height:h}=frame
+  const candidates=holes.map(([x,y])=>{
     let best=0,centre
     const rad=Math.max(2,Math.round(r*.46))
     for(let j=Math.round(y-r*.4);j<=y+r*.72;j++)for(let k=Math.round(x-length*.023);k<=x+length*.023;k++){
+      if(k<rad||j<rad||k>=w-rad||j>=h-rad)continue
       const q=j*w+k, v=g[q]
       if(v>=105)continue
+      // Reject isolated dark pixels and edges that extend diagonally.
+      const d=Math.max(1,Math.round(rad*.72))
+      if(Math.min(g[q+d+w*d],g[q-d+w*d],g[q+d-w*d],g[q-d-w*d])-v<20)continue
+      if(Math.max(g[q+1],g[q-1],g[q+w],g[q-w])-v>55)continue
       const contrast=Math.min(g[q+rad],g[q-rad],g[q+w*rad],g[q-w*rad])-v
       const score=contrast-Math.hypot(k-x,j-y)*2
       if(score>best){best=score;centre=[k,j]}
     }
-    if(best>30){holes[i]=centre;return true}
-    return false
+    return best>36?centre:null
   })
-  const states=classify(frame,holes,obs.hands)
-  // A face-level view can hide the apertures. Without a nearby playing
-  // finger or a visible aperture, leave that slot unclassified.
-  const contacts=obs.hands.flatMap(hand=>[8,12,16].map(i=>hand[i]))
-  states.forEach((state,i)=>{
-    if(state==='●'&&contacts.every(p=>dist(p,holes[i])>length*.086))states[i]='?'
-    if(state==='○'&&!visible[i]&&contacts.every(p=>dist(p,holes[i])>length*.14))states[i]='?'
+  const full=candidates.every(Boolean)
+  // A shadow on a finger can also look round. Abstain when the same place
+  // has competing visual evidence for contact and a dark spot.
+  const conflicts=candidates.map(point=>point&&!full&&fingers?.some(f=>
+    f&&!f.lift&&dist(f.point,point)<Math.max(1.65*r,.058*length)))
+  const visible=candidates.map((point,i)=>{
+    const prior=memory.seen[i]
+    memory.seen[i]=point
+    if(conflicts[i]||!point||(!full&&(!prior||dist(prior,point)>r)))return false
+    holes[i]=point
+    return true
   })
-  visible.forEach((yes,i)=>{if(yes)states[i]='○'})
-  return {...pose,holes,states,visible,auto:true}
+  const evidence=assess(pose,positions,fingers??Array(6).fill(null),visible,memory)
+  conflicts.forEach((conflict,i)=>{
+    if(conflict){evidence.states[i]='?';evidence.raised[i]=null;memory.contacts[i]=0}
+  })
+  if(!fingers&&!full){
+    evidence.states.fill('?')
+    visible.fill(false)
+  }
+  // Preserve the instantaneous shaft used for posture and roll scans.
+  return {...raw,holes,...evidence,visible,auto:true}
 }
 
 // Refit the shaft using paired edges at both exposed ends. The middle is
