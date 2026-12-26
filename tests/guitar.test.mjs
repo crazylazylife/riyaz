@@ -40,7 +40,7 @@ test('seek, resize and explicit reset discard prior motion',()=>{
 test('second pass maps cropped fingers to the original frame without a face',t=>{
   const draws=[]
   const crop={getContext:()=>({drawImage:(_,x)=>draws.push(x)})}
-  const canvas={width:800,height:450}
+  const canvas={width:800,height:450,getContext:()=>({getImageData:()=>({width:800,height:450,data:new Uint8Array(800*450*4)})})}
   const document=globalThis.document
   globalThis.document={createElement:()=>crop}
   t.after(()=>{if(document)globalThis.document=document;else delete globalThis.document})
@@ -52,4 +52,42 @@ test('second pass maps cropped fingers to the original frame without a face',t=>
   assert.deepEqual(draws,[336])
   assert.equal(result.hands[1].role,'fretting')
   assert.deepEqual(result.hands[1].tips.index,hand(600)[8])
+})
+
+import {neckTracker} from '../prototype/neck.mjs'
+function board(x0,y0,angle,sign,gap){
+  const width=960,height=540,g=new Uint8Array(width*height).fill(120)
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const pos=(u,v)=>[x0-sign*u*c+v*s,y0+u*s+sign*v*c]
+  const wires=[]
+  let u=0
+  for(let i=0;i<12;i++){u+=gap*2**(-i/12);wires.push(u)}
+  for(let x=0;x<width;x++)for(let y=0;y<height;y++){
+    const along=(x0-x)*sign*c+(y-y0)*s,across=(x-x0)*s+sign*(y-y0)*c
+    if(Math.abs(across)>gap*.65)continue
+    g[y*width+x]=Math.abs(along)<=3?245:along<0?85:wires.some(t=>Math.abs(t-along)<1.8)?190:40
+  }
+  const tip=pos(2*gap,0)
+  return {frame:{width,height,g},hands:[{size:gap*1.6,tips:{index:tip},points:[tip]}],
+    centres:[pos(0,0),...wires.slice(0,5).map(t=>pos(t,0))]}
+}
+test('nut and five ordered wires follow a moving board on either side, then drop on a cut',()=>{
+  for(const sign of [1,-1]){
+    const t=neckTracker()
+    for(const [i,[x,y,angle,gap]] of [[780,185,.15,62],[774,190,.16,62],[690,310,-.2,51]].entries()){
+      const {frame,hands,centres}=board(sign>0?x:960-x,y,angle,sign,gap)
+      const pose=t.update(frame,hands,i*95)
+      assert.ok(pose)
+      assert.equal(pose.headstock,sign>0?'right':'left')
+      assert.deepEqual(pose.frets.map(f=>f.number),[1,2,3,4,5])
+      for(const [j,[a,b]] of [pose.nut,...pose.frets.map(f=>f.line)].entries()){
+        const [x,y]=centres[j]
+        assert.ok(Math.hypot((a[0]+b[0])/2-x,(a[1]+b[1])/2-y)<8)
+      }
+      if(i===2){
+        frame.g.fill(120)
+        assert.equal(t.update(frame,hands,300),null)
+      }
+    }
+  }
 })
