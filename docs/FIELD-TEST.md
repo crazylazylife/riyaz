@@ -135,3 +135,19 @@ The first four clips had 2,232 adjacent slot comparisons. Their mean Euclidean d
 Across 24 selected frames, 65 far-hand positions could be judged approximately by eye. The detector found 15 → 28 of 33 lifts and 8 → 10 of 32 apparent contacts. Misses include abstentions. These clips were used during development. No independent seal labels, near-hand recall estimate or live latency measurement. The tutorial currently takes only pair. The optional local six-entry raised array has true for a lift, false for apparent contact and null for uncertainty. A lift alone leaves a hidden hole unknown. Keep visionVerified false and the coaching contract unchanged.
 
 To rescore saved private measurements run node tools/score-holes.mjs with five JSON paths in table order. Each file is an array of {i,r} records with zero-based sample index i and r containing baseline and candidate track results in order. For the old classifier, record lifted as the indices assigned in its final lifts loop. No images or learner identifiers are needed for scoring.
+
+## Lower lip and conditional rotation
+
+Compared 381bad0 with the updated checks on the same 510 samples above. Reused hand and coarse face observations, ran the cropped FaceLandmarker on each available face and replayed the finger check separately from the lips check. Counts below are individual in-range decisions, before the tutorial's time gate. These development clips have no independently labelled lip contact.
+
+| Clip | Old in range | New in range | Roll requested |
+|---|---:|---:|---|
+| Music Paathshala | 102/150 | 99/150 | No |
+| Divine Bansuri | 3/90 | 87/90 | Yes |
+| Sargam | 89/90 | 90/90 | Yes |
+| Alankar | 82/90 | 88/90 | Yes |
+| Away from lips | 0/90 | 0/90 | No |
+
+44 seated samples had no shaft. The demonstration now withholds judgement instead of giving 86 raise cues. No clip showed a complete stable row and none saved calibration. A synthetic roll test verified persistent uncertainty, three-frame acquisition and suppression after saving. A synthetic mouth bias test checked correct, high and low placements in both directions. Check a real laptop and facial hair before assuming the issue is resolved.
+
+During the finger step the prompt requires at least three unexplained slots for 900 ms and ten weak observations, with both hands detected. A visible lift does not count as unexplained. The existing note area shows one optional prompt, with a 12 second timeout. A complete exposed row can be learned silently. Closing capture clears the layout. The model file lips.task is installed by setup.sh. With missing lip evidence the learner can continue manually. No grading contract changes.

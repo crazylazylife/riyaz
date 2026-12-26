@@ -36,7 +36,7 @@ export function practice(){
   return {
     get layout(){return layout},
     skip(){skip=true;request=false},
-    update(frame,result,time){
+    update(frame,result,time,allowRequest=true){
       if(request && time-askedAt>12000){request=false;skip=true}
       // The hand model may lose the tips when the player uncovers the holes.
       // Only borrow the recent geometry for the scan, never for contact scoring.
@@ -62,7 +62,7 @@ export function practice(){
       previous=result.states
       const uncertain=states.filter(s=>s==='?').length>=2
       weak=uncertain?weak+1:Math.max(0,weak-2)
-      if(!skip&&!layout&&weak>=10&&!request){request=true;askedAt=time}
+      if(allowRequest&&!skip&&!layout&&weak>=10&&!request){request=true;askedAt=time}
       if(request&&!uncertain&&weak===0&&!stable)request=false
       if(!layout&&(request||stable>0||result.visible.filter(Boolean).length>=4)){
         const row=scanRow(frame,result)
