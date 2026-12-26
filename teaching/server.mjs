@@ -11,9 +11,10 @@ import {VOICES, pickVoice} from './src/voices.mjs'
 const path = p => fileURLToPath(new URL(p, import.meta.url))
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2',
-  '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream'}
+  '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.onnx': 'application/octet-stream', '.tflite': 'application/octet-stream'}
 // This module's own files, plus the vision module and its models, read only. vision.mjs finds its models relative to the page.
 const MOUNTS = [['/tutorial/vision/', path('../prototype/')], ['/tutorial/app/', path('../app/')], ['/tutorial/vendor/', path('../prototype/vendor/')],
+  ['/tutorial/ear/', path('./node_modules/@ricky0123/vad-web/dist/')], ['/tutorial/ort/', path('./node_modules/onnxruntime-web/dist/')],
   ['/tutorial/three/', path('./node_modules/three/')], ['/tutorial/fonts/', path('./node_modules/@fontsource/')], ['/tutorial/', path('./web/')]]
 const MAX_BODY = 8192
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
@@ -70,7 +71,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam}, {perMinut
       if (!clipSeconds(clip)) throw new HttpError(400, 'Send up to 20 seconds of 16 kHz mono WAV')
       limitRate()
       if (!doubts.ready()) throw new HttpError(503, 'Doubts are unavailable')
-      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice')})) } catch (e) { console.warn('doubt: ' + e.message); throw new HttpError(503, 'Doubts are unavailable') }
+      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1'})) } catch (e) { console.warn('doubt: ' + e.message); throw new HttpError(503, 'Doubts are unavailable') }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Use GET')
     if (url.pathname.startsWith('/api/v1/speech/')) {
@@ -87,7 +88,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam}, {perMinut
       const instrument = q.get('instrument')
       if (!['bansuri', 'guitar'].includes(instrument)) throw new HttpError(400, 'Choose bansuri or guitar')
       const l = locale(q), t = content(l)
-      return json({lessons: catalog(instrument, l), ui: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith('ui.')).map(([k, v]) => [k.slice(3), v]))})
+      return json({lessons: catalog(instrument, l), doubts: doubts.ready(), ui: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith('ui.')).map(([k, v]) => [k.slice(3), v]))})
     }
     const lessonId = url.pathname.match(/^\/api\/tutor\/lessons\/([a-z0-9-]{1,80})$/)?.[1]
     if (lessonId) {

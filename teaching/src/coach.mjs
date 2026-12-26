@@ -117,7 +117,7 @@ export class Coach {
   }
   save() {
     mkdirSync(dirname(this.file), {recursive: true})
-    writeFileSync(this.file + '.tmp', JSON.stringify(Object.fromEntries(this.cache), null, 1))
-    renameSync(this.file + '.tmp', this.file)
+    writeFileSync(`${this.file}.${process.pid}.tmp`, JSON.stringify(Object.fromEntries(this.cache), null, 1))
+    renameSync(`${this.file}.${process.pid}.tmp`, this.file)
   }
 }

@@ -17,28 +17,31 @@ export function voice(x, rate) {
   for (let lag = first + 1; lag < last; lag++) if (r[lag] >= top * .9 && r[lag] > r[lag - 1] && r[lag] >= r[lag + 1]) return {rms, hz: rate / lag}
   return {rms, hz: null}
 }
-const SPAN = 800
+const pitches = seen => seen.map(s => 1200 * Math.log2(s.hz)).sort((a, b) => a - b)
+// p is how sure the voice model is that this moment is speech. It is sometimes fooled by long low flute notes, humming and drones,
+// so a sound that stays on one pitch, or sits up in the flute's range, does not count as talking.
 export class Talk {
   constructor({maxHz = 340} = {}) { Object.assign(this, {maxHz, seen: []}) }
   // guru: the guru is speaking, and some of that may leak back into the microphone, so more is needed.
-  push(timeMs, {rms, hz}, guru = false) {
-    this.seen.push({timeMs, rms, hz})
-    while (timeMs - this.seen[0].timeMs > SPAN) this.seen.shift()
-    const low = this.seen.filter(s => s.hz && s.hz < this.maxHz && s.rms > (guru ? .02 : .008)), high = this.seen.filter(s => s.hz >= this.maxHz)
-    if (low.length < this.seen.length * (guru ? .5 : .35) || low.length < 6 || high.length > low.length) return false
-    const pitch = low.map(s => 1200 * Math.log2(s.hz)).sort((a, b) => a - b), at = q => pitch[Math.floor(q * (pitch.length - 1))]
-    return at(.9) - at(.1) > 70 // a drone or a hum stays on one pitch, talking does not
+  push(timeMs, {p, rms, hz}, guru = false) {
+    this.seen.push({timeMs, p, rms, hz})
+    while (timeMs - this.seen[0].timeMs > (guru ? 560 : 380)) this.seen.shift()
+    const sure = this.seen.filter(s => s.p > (guru ? .8 : .6) && s.rms > (guru ? .015 : .005))
+    if (sure.length < (guru ? 14 : 9)) return false
+    const sung = sure.filter(s => s.hz), low = sung.filter(s => s.hz < this.maxHz)
+    if (sung.length - low.length > sure.length / 2) return false
+    if (low.length < sure.length * .7) return true // consonants and breath between the pitches: words
+    const pitch = pitches(low), at = q => pitch[Math.floor(q * (pitch.length - 1))]
+    return at(.9) - at(.1) > 50
   }
   clear() { this.seen = [] }
 }
-// Has the learner finished asking?
+// Has the learner finished speaking?
 export class Question {
-  constructor({quietMs = 1200, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, peak: 0, from: null, last: null}) }
-  push(timeMs, {rms, hz}) {
+  constructor({quietMs = 900, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, from: null, last: null}) }
+  push(timeMs, {p}) {
     this.from ??= timeMs; this.last ??= timeMs
-    if (hz && rms > .008) this.started = true
-    this.peak = Math.max(this.peak * .995, rms)
-    if (rms > Math.max(.006, this.peak * .15)) this.last = timeMs
+    if (p > .5) { this.started = true; this.last = timeMs }
     if (!this.started) return timeMs - this.from > this.waitMs ? 'nothing' : null
     return timeMs - this.last > this.quietMs || timeMs - this.from > this.maxMs ? 'done' : null
   }

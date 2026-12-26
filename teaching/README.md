@@ -54,14 +54,15 @@ When every item of Hold, Fingers or Lips has looked right, the learner holds the
 
 Limits in web/posture.mjs come from one experienced player's clip and were tried on that same clip, so they are not an accuracy result.
 
-## Doubts
+## Speaking to the guru
 
-The learner can interrupt with a question, by speaking or with the Ask a doubt button. The guru stops, answers in the lesson's language and returns to the same step. Hands-free listening works in the first flute lesson once the camera is open. In other lessons, use the button.
+The learner's hands are on the instrument, so the guru listens whenever a lesson is open. It decides whether something was meant for it, then answers or acts: play the note (again, or slower), say it again, next or previous step, next or previous lesson, look at the hold again, pause, carry on. Anything else goes on as if nothing was said. Listening can be turned off at the top, and then an Ask a doubt button appears.
 
-- web/ears.mjs opens a second, echo-cancelled microphone. web/talk.mjs tells speech from the flute by its low, moving pitch.
-- Only the clip of the question is sent, after the page has said so. It goes to Sarvam speech recognition (saaras:v4), and the words go to sarvam-105b-conversations with this lesson's notes. We do not store or log the clip or the question. The spoken answer is cached like any other line.
-- The guru is told never to judge the learner's hold or sound in an answer, because it cannot see or hear them there.
-- One doubt costs about 0.5 credits. Without a key or credits the button is hidden.
+- web/ears.mjs opens a second, echo-cancelled microphone. [Silero VAD](https://github.com/snakers4/silero-vad) (MIT licence, from the @ricky0123/vad-web package, run with onnxruntime-web) finds speech in the browser. web/talk.mjs adds a pitch check, because the model alone mistakes long low flute notes and humming for speech. If the model cannot load, the pitch check works alone.
+- Sarvam's streaming speech recognition has its own voice detection, but it would need the open microphone sent to it all the time. Here only clips with speech leave the browser, after the page has said so.
+- A clip goes to Sarvam speech recognition (saaras:v4), and the words go to sarvam-105b-conversations with this lesson's notes. It returns an action, and the page carries it out. We do not store or log the clip or the words. A spoken answer is cached like any other line.
+- The guru never judges the hold or sound in an answer, because it cannot see or hear them there. A request to check the hold runs the camera check. From a later flute lesson the learner is taken to that check and brought back afterwards.
+- Every clip of speech costs a little, also when it is ignored: about 0.03 credits, or about 0.5 with a spoken answer. Without a key or credits listening is off.
 
 ## Replacing the listener
 
@@ -87,12 +88,12 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz,
 | GET /api/v1/speech/{id} | MP3 for a speechUrl. 503 when speech fails, so keep the text visible |
 | POST /api/tutor/coach?voice= | Same message in every language that has lessons |
 | GET /api/tutor/languages, /lessons, /lessons/{id} | Languages, lesson list, one lesson. saHz is required for graded flute lessons |
-| POST /api/tutor/ask?lesson=&step=&locale=&voice= | A doubt as a 16 kHz mono WAV, up to 20 seconds. Returns question and answer |
+| POST /api/tutor/ask?lesson=&step=&locale=&voice=&doing=&called= | Speech as a 16 kHz mono WAV, up to 20 seconds. Returns an action (or ignore), the words heard, and an answer, note or part when the action has one |
 | GET /api/tutor/usage | Credits spent and left today |
 
 ## Not yet verified
 
-Doubts were checked live once in Hindi and twice in English with a computer voice fed straight to the page. Echo from real loudspeakers, a noisy room, accents and Safari are untested, and bass flutes may need the button because their low notes overlap with higher voices. The four-second hold was checked with a clip frozen at six moments, not with a learner.
+Speaking to the guru was checked live with computer voices fed straight to the page, and its decisions with 44 written sentences in English, Hindi and Bengali. Flute, guitar and humming were tested as generated tones only. Echo from real loudspeakers, a noisy room, accents and Safari are untested. The four-second hold was checked with a clip frozen at six moments, not with a learner.
 
 Live Sarvam speech was checked in all six voices, and live corrections once each in English, Hindi and Bengali (25 Dec 2026). No real flute, guitar or microphone has been tested: the full first lesson and note grading were run with a local clip as the camera and generated tones as the sound. No learner with a wrong hold has been filmed, so corrections are tested on constructed joints only. Native speakers have not reviewed the text. The coach receives pitch and hold time only, never finger estimates.
 

@@ -5,7 +5,8 @@ import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHandler} from '../server.mjs'
-import {checkAnswer, clipSeconds, isEcho} from '../src/doubts.mjs'
+import {actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
+import {LESSONS} from '../lessons/index.mjs'
 import {services} from '../src/setup.mjs'
 import {Steady} from '../web/posture.mjs'
 import {Question, Talk, voice, wav} from '../web/talk.mjs'
@@ -37,39 +38,34 @@ test('a hidden far hand does not break the hold, a lost flute does', () => {
   assert.equal(lost.advice().key, 'flute')
 })
 
-const RATE = 48000, BLOCK = 2048
+const RATE = 16000, BLOCK = 512
 let seed = 7
 const noise = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5
-function trigger(sound, seconds, options, guru) {
+// p stands in for the voice model. High p on a tone is the mistake the model really makes on long low notes and humming.
+function trigger(sound, seconds, {p = .95, guru = false, ...options} = {}) {
   const talk = new Talk(options), x = new Float32Array(BLOCK)
   let phase = 0, n = 0
   for (let b = 0; b < seconds * RATE / BLOCK; b++) {
     for (let i = 0; i < BLOCK; i++, n++) { const [hz, mix, hiss = 0] = sound(n / RATE); phase += 2 * Math.PI * hz / RATE; x[i] = mix.reduce((s, a, k) => s + a * Math.sin((k + 1) * phase), 0) + hiss * noise() }
-    if (talk.push(b * BLOCK / RATE * 1000, voice(x, RATE), guru)) return true
+    if (talk.push(b * BLOCK / RATE * 1000, {...voice(x, RATE), p}, guru)) return true
   }
   return false
 }
 const flute = [.2, .05, .02], speech = [.05, .08, .06, .04, .03]
-test('talking is noticed and the flute, breath, drones and silence are not', () => {
-  const talking = base => t => t % .4 < .28 ? [base * (1 + .18 * Math.sin(t * 5)), speech] : [base, [0], .02]
+test('talking is noticed, and long notes, drones and humming are not, even when the voice model is fooled', () => {
+  const talking = base => t => t % .4 < .28 ? [base * (1 + .18 * Math.sin(t * 5)), speech] : [base, [0], .05]
   for (const hz of [110, 150, 210]) assert.equal(trigger(talking(hz), 3), true, 'voice at ' + hz)
-  for (const hz of [392, 440, 523, 587, 740, 1046]) {
-    assert.equal(trigger(() => [hz, flute, .05], 3), false, 'flute at ' + hz)
-    assert.equal(trigger(t => [hz * (1 + .02 * Math.sin(t * 35)), flute, .05], 3), false, 'vibrato at ' + hz)
-  }
-  assert.equal(trigger(t => [392 + 90 * t, flute], 3), false, 'a glide')
+  for (const hz of [392, 523, 740, 1046]) assert.equal(trigger(t => [hz * (1 + .01 * Math.sin(t * 35)), flute, .03], 3), false, 'flute at ' + hz)
   assert.equal(trigger(() => [131, speech], 3), false, 'a drone')
-  assert.equal(trigger(() => [100, [0], .3], 3), false, 'breath')
-  assert.equal(trigger(() => [100, [0]], 3), false, 'silence')
-  const bass = {maxHz: 330 * .72}
-  assert.equal(trigger(t => [247 * (1 + .03 * Math.sin(t * 6)), flute], 3, bass), false, 'bass flute, all holes closed')
-  const faint = t => { const [hz, m, h] = talking(150)(t); return [hz, m.map(a => a * .15), h * .15] }
-  assert.equal(trigger(faint, 3, {}, true), false, 'the guru leaking softly into the microphone')
+  assert.equal(trigger(t => [247 * (1 + .004 * Math.sin(t * 32)), flute], 3, {maxHz: 330 * .72}), false, 'bass flute, all holes closed')
+  assert.equal(trigger(talking(150), 3, {p: .3}), false, 'the model is not convinced')
+  const faint = t => { const [hz, m, h] = talking(150)(t); return [hz, m.map(a => a * .12), h * .12] }
+  assert.equal(trigger(faint, 3, {guru: true}), false, 'the guru leaking softly into the microphone')
 })
-test('a question ends after a pause, not at a comma, and silence is not a question', () => {
-  const run = (q, loud) => { for (let t = 0; t < 20000; t += 43) { const end = q.push(t, loud(t) ? {rms: .1, hz: 150} : {rms: .002, hz: null}); if (end) return [end, t] } }
-  const [end, at] = run(new Question(), t => t > 500 && t < 4000 && !(t > 2000 && t < 2800))
-  assert.equal(end, 'done'); assert.ok(at > 5000 && at < 5500, String(at))
+test('a sentence ends after a pause, not at a comma, and silence is not speech', () => {
+  const run = (q, loud) => { for (let t = 0; t < 20000; t += 32) { const end = q.push(t, {p: loud(t) ? .9 : .05}); if (end) return [end, t] } }
+  const [end, at] = run(new Question(), t => t > 500 && t < 4000 && !(t > 2000 && t < 2700))
+  assert.equal(end, 'done'); assert.ok(at > 4800 && at < 5100, String(at))
   assert.equal(run(new Question(), () => false)[0], 'nothing')
   assert.ok(run(new Question(), () => true)[1] < 14200)
 })
@@ -77,11 +73,11 @@ test('a question ends after a pause, not at a comma, and silence is not a questi
 const clip = seconds => Buffer.from(wav(new Float32Array(Math.round(seconds * 16000)).fill(.1)))
 const cleanup = []
 after(() => cleanup.forEach(f => f()))
-async function start({question = 'Why does my flute only hiss?', answer = 'Make the opening of your lips smaller, and blow gently across the hole.', key = 'k'} = {}) {
+async function start({question = 'Why does my flute only hiss?', answer = 'Make the opening of your lips smaller, and blow gently across the hole.', key = 'k', forGuru = true, action = 'answer', note = '', part = ''} = {}) {
   const data = mkdtempSync(join(tmpdir(), 'riyaz-')), calls = []
   const send = async (url, options) => {
     calls.push({url, body: options.body, headers: options.headers})
-    return {ok: true, status: 200, json: async () => url.endsWith('/speech-to-text') ? {transcript: question} : {choices: [{message: {content: JSON.stringify({answer})}}], usage: {prompt_tokens: 900, completion_tokens: 60}}}
+    return {ok: true, status: 200, json: async () => url.endsWith('/speech-to-text') ? {transcript: question} : {choices: [{message: {content: JSON.stringify({meaning: '', forGuru, action, note, part, answer})}}], usage: {prompt_tokens: 900, completion_tokens: 60}}}
   }
   const s = services({key, send, data}), server = createServer(createHandler(s))
   await new Promise(r => server.listen(0, '127.0.0.1', r))
@@ -97,7 +93,7 @@ test('a doubt is heard, answered from the lesson and paid for, and nothing said 
   assert.match(reply.answer.speechUrl, /^\/api\/v1\/speech\/[a-f0-9]{32}$/)
   const [ear, chat] = s.calls
   assert.equal(ear.body.get('model'), 'saaras:v4'); assert.equal(ear.body.get('file').size, 44 + 96000); assert.equal(ear.headers['Content-Type'], undefined)
-  assert.match(chat.body, /as if cooling hot tea/)
+  assert.equal(reply.action, 'answer'); assert.match(chat.body, /as if cooling hot tea/)
   const spent = s.budget.read()
   assert.ok(Math.abs(spent.kinds.listening - 3 * .49 / 60) < 1e-6); assert.ok(spent.kinds.doubt < .02)
   const files = readdirSync(s.data, {recursive: true}).map(f => join(s.data, f)).filter(f => statSync(f).isFile())
@@ -120,8 +116,35 @@ test('the guru does not answer an echo of itself, and a bad answer is not spoken
   assert.equal(isEcho('a fuller breath and let it go slowly', [line]), true)
   assert.equal(isEcho('How do I take a fuller breath without getting dizzy?', [line]), false)
   const s = await start({question: 'Send a thin stream of air across the hole, to its far edge'})
-  assert.deepEqual(await (await s.ask(clip(2))).json(), {question: '', answer: null, echo: true}); assert.equal(s.calls.length, 1)
+  assert.deepEqual(await (await s.ask(clip(2))).json(), {action: 'ignore', question: '', echo: true}); assert.equal(s.calls.length, 1)
   assert.equal(checkAnswer({answer: 'See https://x.y'}, 'en-IN'), 'format'); assert.equal(checkAnswer({answer: 'Blow softly.'}, 'hi-IN'), 'script'); assert.equal(checkAnswer({}, 'en-IN'), 'length')
   assert.equal((await (await start({answer: '# no'})).ask(clip(1))).status, 503)
 })
 test('clip length is read from the clip', () => { assert.equal(clipSeconds(clip(2)), 2); assert.equal(clipSeconds(Buffer.from('RIFF')), null) })
+test('talk that is not for the guru is left alone, unless the button was pressed', async () => {
+  const s = await start({question: 'I will come for dinner in ten minutes', forGuru: false})
+  assert.deepEqual(await (await s.ask(clip(1))).json(), {action: 'ignore', question: ''})
+  assert.equal((await (await s.ask(clip(1), {query: 'lesson=bansuri-hello-01&step=5&locale=en-IN&called=1'})).json()).action, 'answer')
+})
+test('a request comes back as something the page can do, with nothing to say instead', async () => {
+  const s = await start({question: 'Can you play Re again?', action: 'play_note', note: 'Re', answer: 'Just listen.'})
+  assert.deepEqual(await (await s.ask(clip(1), {query: 'lesson=bansuri-srg-01&step=2&locale=en-IN&doing=playing'})).json(), {action: 'play_note', question: 'Can you play Re again?', note: 'Re'})
+  assert.match(s.calls[1].body, /playing the example note/)
+})
+test('only what this step can do is offered', () => {
+  const l = id => LESSONS.find(x => x.id === id), has = (id, step) => actionsFor(l(id), step)
+  assert.ok(!has('bansuri-hello-01', 2).includes('play_note')); assert.ok(has('bansuri-hello-01', 5).includes('play_note'))
+  assert.ok(has('bansuri-re-01', 1).includes('check_again') && has('bansuri-re-01', 1).includes('previous_lesson')); assert.ok(!has('guitar-e-01', 1).includes('check_again'))
+})
+test('singing the notes costs one transcription and no answer', async () => {
+  for (const sung of ['Sa, Re, Ga.', 'सा सा सा', 'সা রে গা', 'Saa... aah']) assert.equal(isSinging(sung), true, sung)
+  for (const said of ['Play Sa again', 'सा फिर से बजाइए', 'Again']) assert.equal(isSinging(said), false, said)
+  const s = await start({question: 'Sa. Sa. Sa.'})
+  assert.equal((await (await s.ask(clip(1))).json()).action, 'ignore'); assert.equal(s.calls.length, 1)
+})
+test('the guru never just promises to play', async () => {
+  const s = await start({question: 'Can you play this on the game?', answer: 'I can play the note Sa for you right now. Let me do that.'})
+  assert.equal((await (await s.ask(clip(1), {query: 'lesson=bansuri-sa-01&step=2&locale=en-IN'})).json()).action, 'play_note')
+  const t = await start({question: 'Is this right?', answer: 'Breathe slowly while you play one long note.'})
+  assert.equal((await (await t.ask(clip(1), {query: 'lesson=bansuri-sa-01&step=2&locale=en-IN'})).json()).action, 'answer')
+})

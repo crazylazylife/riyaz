@@ -3,7 +3,13 @@ let ctx
 const context = () => { ctx ??= new AudioContext(); ctx.resume(); return ctx }
 export const unlock = context
 let voice = null, notes = []
-export const isSpeaking = () => !!voice
+export const isSpeaking = () => !!voice && !voice.paused
+export const isPlaying = () => notes.length > 0
+let master
+const bus = c => { if (!master) { master = c.createGain(); master.connect(c.destination) } return master }
+// Someone is talking: the voice stops where it is and notes go quiet, until we know whether it was meant for the guru.
+export function lower() { voice?.pause(); if (master) master.gain.setTargetAtTime(.12, ctx.currentTime, .03) }
+export function raise() { if (voice?.paused) voice.play().catch(() => {}); if (master) master.gain.setTargetAtTime(1, ctx.currentTime, .03) }
 
 export function hush() {
   if (voice) { voice.pause(); voice.done(); voice = null }
@@ -20,7 +26,7 @@ export function speak(url) {
     a.onended = () => { if (voice === a) voice = null; resolve(true) }
     a.onerror = () => { if (voice === a) voice = null; resolve(false) }
     voice = a
-    a.play().catch(() => resolve(false))
+    a.play().catch(e => { if (e.name !== 'AbortError') resolve(false) }) // paused while someone talks is not a failure
   })
 }
 function flute(c, hz, at, seconds) {
@@ -29,7 +35,7 @@ function flute(c, hz, at, seconds) {
   out.gain.linearRampToValueAtTime(0.28, at + 0.09)
   out.gain.setValueAtTime(0.28, at + seconds - 0.12)
   out.gain.linearRampToValueAtTime(0, at + seconds)
-  out.connect(c.destination)
+  out.connect(bus(c))
   for (const [multiple, level] of [[1, 1], [2, 0.22], [3, 0.07]]) {
     const o = c.createOscillator(), g = c.createGain()
     o.frequency.value = hz * multiple
@@ -51,7 +57,7 @@ function pluck(c, hz, at, seconds) {
   buffer.copyToChannel(data, 0)
   const s = c.createBufferSource(), g = c.createGain()
   s.buffer = buffer; g.gain.value = 0.5
-  s.connect(g).connect(c.destination)
+  s.connect(g).connect(bus(c))
   s.start(at)
   notes.push(s)
 }
@@ -67,7 +73,7 @@ export function playNotes(instrument, sequence, onNote = () => {}) {
   })
   const batch = notes
   return new Promise(resolve => {
-    const end = setTimeout(() => resolve(true), (at - c.currentTime) * 1000 + 150)
+    const end = setTimeout(() => { if (notes === batch) notes = []; resolve(true) }, (at - c.currentTime) * 1000 + 150)
     batch[0].addEventListener('ended', () => { if (notes !== batch) { mine.forEach(clearTimeout); clearTimeout(end); resolve(false) } })
   })
 }

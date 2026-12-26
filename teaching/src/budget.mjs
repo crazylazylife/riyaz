@@ -25,8 +25,8 @@ export class Budget {
     s.days[day] = round((s.days[day] || 0) + amount)
     s.kinds[kind] = round((s.kinds[kind] || 0) + amount)
     mkdirSync(dirname(this.file), {recursive: true})
-    writeFileSync(this.file + '.tmp', JSON.stringify(s, null, 1))
-    renameSync(this.file + '.tmp', this.file)
+    writeFileSync(`${this.file}.${process.pid}.tmp`, JSON.stringify(s, null, 1))
+    renameSync(`${this.file}.${process.pid}.tmp`, this.file)
   }
   day() { return this.now().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'}) }
   left() {

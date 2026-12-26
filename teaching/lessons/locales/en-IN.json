@@ -158,10 +158,16 @@
   "check.moved": "The flute moved. Settle again, then hold still for four seconds.",
   "ui.holdStill": "Hold still",
   "ui.ask": "Ask a doubt",
-  "ui.askNow": "I am listening. Ask your doubt. This clip goes to Sarvam to be understood, and we do not store it.",
+  "ui.askNow": "I am listening…",
   "ui.thinking": "Let me think…",
   "ui.notHeard": "I did not catch a question. We will go on.",
   "ui.cannot": "I cannot answer just now. We will go on.",
-  "ui.neverMind": "Never mind",
-  "ui.youAsked": "You asked"
+  "ui.youAsked": "You said",
+  "check.again": "Show me your position. I am looking again.",
+  "ui.hearsYou": "The guru listens while a lesson is open, so you can speak with your hands on the instrument. When someone speaks, that clip goes to Sarvam to be understood. We do not store it. You can turn listening off at the top.",
+  "ui.earOn": "Listening: on",
+  "ui.earOff": "Listening: off",
+  "ui.paused": "Paused. Say “carry on”, or tap Continue.",
+  "ui.prevLesson": "Previous lesson",
+  "ui.nextLesson": "Next lesson"
 }
