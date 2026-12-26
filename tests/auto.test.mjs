@@ -73,3 +73,32 @@ test('prompt can scan with fingertips out of view without carrying contact estim
   assert.equal(s.update(f,{},1200).saved,true)
   assert.equal(s.layout.length,6)
 })
+
+import {mergeFar} from '../prototype/vision.mjs'
+test('second pass adds or replaces only the far wrist in either direction',()=>{
+  for(const sign of [-1,1]){
+    const point=(u,v)=>[400+sign*u,200+v]
+    const pair=[point(0,0),point(300,0)]
+    const hand=u=>Array.from({length:21},(_,i)=>point(u,i===0?60:0))
+    const near=hand(100),far=hand(225),old=hand(234)
+    assert.deepEqual(mergeFar([near],pair,[near,far]),[near,far])
+    assert.deepEqual(mergeFar([old,near],pair,[far]),[near,far])
+    const original=[near]
+    for(const candidates of [[],[near],[old,far],[[]],[far.map(([x,y])=>[x,y+150])]]){
+      assert.equal(mergeFar(original,pair,candidates),original)
+    }
+    assert.equal(mergeFar(original,pair,[hand(168)]),original)
+  }
+})
+test('shaft follows the tube through occlusion with an offset mouth landmark',()=>{
+  for(const sign of [-1,1]){
+    const [frame,obs]=scene(sign,.32)
+    obs.mouth[1]+=13
+    for(let u=102;u<230;u++)for(let y=175;y<275;y++)frame.g[y*frame.width+400+sign*u]=130
+    const {pair:[a,b]}=automatic(frame,obs)
+    for(const u of [105,225]){
+      const y=a[1]+sign*u*(b[1]-a[1])/(b[0]-a[0])
+      assert.ok(Math.abs(y-(170+.32*u))<4)
+    }
+  }
+})

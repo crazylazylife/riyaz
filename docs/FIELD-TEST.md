@@ -100,3 +100,20 @@ The playing view assumes an upright, front-facing player. Exclude the pinky, che
 Replaying the same 150 seated frames with cached MediaPipe landmarks reduced covered estimates from 243 to 12 across 900 possible slots. Open estimates increased from 70 to 77. No full row was saved on that footage. The angled excerpt remained excluded. These counts show much more abstention and do not prove a lower error rate. The scan passed synthetic tests only. Keep visionVerified false.
 
 Chrome simulated microphone check with Sa set to 261.63 Hz and Re selected at 293.67 Hz. Inputs of 261.63, 283, 304, 293.67 and 587.34 Hz respectively showed wrong note low, 64 cents low, 60 cents high, on target after a second and one octave high. Only pitch is assessed. Test with a real flute and independent tuner next.
+
+## Matched replay for flute alignment and far hand
+
+Compared 0e0f2c6 with the revised vision modules using the same 150 saved samples from each of [Music Paathshala at 4:14](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) and [Flute Sargam at 1:23](https://www.youtube.com/watch?v=BQkrHLE3hRY&t=83s). For each version, run fresh MediaPipe detection on each 960 px wide frame, then call track with no calibration and posture from teaching 9d1f270 with the returned pair. No smoothing or audio. Keep samples and overlays local.
+
+Both versions found the flute in the same seated samples (zero-based 38–143) and withheld it in all 150 angled samples. Among those 106 seated detections:
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Two hands together | 79 | 106 |
+| Tutorial assigned a far hand | 81 | 106 |
+| Tutorial read two or more far finger crossings | 55 | 95 |
+| Same crossings with both wrists present | 53 | 95 |
+
+A short line can make the tutorial assign a single near hand to the far side. Prefer the two-wrist comparison. A crossing means the projected finger intersects the projected axis. It cannot establish a seal or even contact.
+
+A manual spot check interpolated the visible tube centre between x=450 and 700, then compared vertical offsets at x=510 and 600 in samples 44, 52, 61, 69, 75, 82, 90, 98, 106, 114, 122, 130, 138 and 142. Mean absolute offset fell from roughly 4.6 to 2.5 pixels and worst from 23.6 to 6.5. Several small offsets increased. These are approximate development measurements on one player. Test independent front-facing webcam footage, lifted fingers, hand loss and latency before grading.

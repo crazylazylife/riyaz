@@ -1,4 +1,4 @@
-import {automatic} from './auto.mjs'
+import {automatic,locate} from './auto.mjs'
 import {calibrate,gray,classify,dist} from './tracker.mjs'
 let models
 export function load(){
@@ -15,7 +15,9 @@ export function analyse(canvas,model){
   const faces=model.face.detect(canvas).detections
   const hands=model.hands.detect(canvas).landmarks.map(hand=>hand.map(xy))
   const face=faces.length===1?faces[0]:null
-  return {hands,mouth:face&&xy(face.keypoints[3]),size:face?.boundingBox.width}
+  const obs={hands,mouth:face&&xy(face.keypoints[3]),size:face?.boundingBox.width}
+  if(face&&hands.length)obs.hands=zoom(canvas,model,obs)
+  return obs
 }
 export function read(ctx){return gray(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height))}
 export function track(frame,{mouth,size,hands},tracker,positions){
@@ -31,3 +33,48 @@ export function track(frame,{mouth,size,hands},tracker,positions){
   return {...pose,states:classify(frame,pose.holes,hands)}
 }
 export {calibrate}
+
+// Run a second pass at hand scale and map its landmarks back to camera pixels.
+// Match by wrist position, not handedness (mirrored webcams swap left/right).
+export function mergeFar(hands,pair,candidates){
+  const [a,b]=pair,L=dist(a,b)
+  const along=([x,y])=>((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(L*L)
+  const valid=candidates.filter(h=>{
+    if(h.length!==21)return false
+    // A distant background hand can project onto the same span.
+    const offset=([x,y])=>Math.abs((x-a[0])*(b[1]-a[1])-(y-a[1])*(b[0]-a[0]))/(L*L)
+    if(Math.min(offset(h[8]),offset(h[12]),offset(h[16]))>.20)return false
+    const wrist=along(h[0]), reach=(along(h[8])+along(h[12])+along(h[16]))/3
+    return wrist>.55&&wrist<1.3&&reach>.48&&reach<1.05&&dist(h[0],h[9])>.07*L&&dist(h[0],h[9])<.63*L
+  })
+  if(valid.length!==1)return hands
+  const far=valid[0]
+  const near=hands.filter(h=>along(h[0])<.55)
+  if(near.length>1||near.some(h=>dist(h[0],far[0])<.25*L))return hands
+  return [...near,far]
+}
+let region
+function zoom(canvas,model,obs){
+  const pose=locate(read(canvas.getContext('2d')),obs)
+  if(!pose)return obs.hands
+  const hands=cropHands(canvas,model,obs.hands,pose.pair)
+  const [a,b]=pose.pair
+  if(hands!==obs.hands||hands.length!==1||dist(a,b)>=1.95*obs.size)return hands
+  // A raised finger can look like the rim. Retry beyond that short segment.
+  const ratio=2.1*obs.size/dist(a,b)
+  const end=b.map((v,i)=>a[i]+ratio*(v-a[i]))
+  return cropHands(canvas,model,hands,[a,end])
+}
+function cropHands(canvas,model,hands,pair){
+  const [a,b]=pair,L=dist(a,b)
+  const side=1.1*L,x=a[0]+.72*(b[0]-a[0])-side/2,y=a[1]+.72*(b[1]-a[1])+.08*L-side/2
+  if(!region){
+    region=document.createElement('canvas')
+    region.width=region.height=320
+  }
+  const context=region.getContext('2d')
+  context.clearRect(0,0,320,320)
+  context.drawImage(canvas,x,y,side,side,0,0,320,320)
+  const candidates=model.hands.detect(region).landmarks.map(h=>h.map(p=>[x+p.x*side,y+p.y*side]))
+  return mergeFar(hands,pair,candidates)
+}

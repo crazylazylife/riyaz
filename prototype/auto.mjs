@@ -51,7 +51,7 @@ export function locate(frame,{mouth,size,hands}){
       }
     }
   }
-  return pose
+  return pose && refine(frame,pose,size)
 }
 
 export function automatic(frame,obs,positions=layout){
@@ -86,4 +86,47 @@ export function automatic(frame,obs,positions=layout){
   })
   visible.forEach((yes,i)=>{if(yes)states[i]='○'})
   return {...pose,holes,states,visible,auto:true}
+}
+
+// Refit the shaft using paired edges at both exposed ends. The middle is
+// frequently a skin/wood boundary and should not pull the line onto a hand.
+function refine({g,width,height},pose,size){
+  const [a,b]=pose.pair, sign=Math.sign(b[0]-a[0]), span=Math.abs(b[0]-a[0])
+  const nominal=(b[1]-a[1])/span
+  const step=Math.max(2,Math.round(size*.02))
+  const limit=Math.min(span*1.5,size*3.15,sign>0?width-2-a[0]:a[0]-1)
+  let best=0, fit=pose
+  for(let di=-12;di<=12;di++){
+    const slope=nominal+di*.0125
+    for(let shift=-10;shift<=10;shift+=2){
+      const y0=a[1]+shift*size/150
+      for(const ratio of [.05,.06,.07,.08]){
+        const radius=Math.max(3,Math.round(size*ratio)),gap=Math.max(1,Math.round(radius*.22))
+        let near=0,far=0,count=0,last=0
+        for(let u=-.16*span;u<=limit;u+=step){
+          if(u>=.29*span&&u<=.75*span)continue
+          const x=Math.round(a[0]+sign*u),y=Math.round(y0+slope*u)
+          if(x<1||x>=width-1||y<=radius+gap||y>=height-radius-gap)continue
+          const top=(y-radius)*width+x, bottom=(y+radius)*width+x
+          const t=Math.abs(g[top-gap*width]-g[top+gap*width])
+          const d=Math.abs(g[bottom-gap*width]-g[bottom+gap*width])
+          const evidence=Math.min(80,t,d)
+          if(evidence<16)continue
+          if(u<.29*span)near+=evidence
+          if(u>.75*span){
+            if(u-last>step*4 && last>0 && last>.94*span)break
+            far+=evidence;last=u;count++
+          }
+        }
+        if(!near||count<4||last<.93*span)continue
+        const score=Math.sqrt(near*far)-Math.abs(di)*5-Math.abs(shift)*2
+        if(score>best){
+          best=score
+          const end=Math.max(span,last)
+          fit={...pose,pair:[[a[0],y0],[a[0]+sign*end,y0+slope*end]],r:radius}
+        }
+      }
+    }
+  }
+  return fit
 }
