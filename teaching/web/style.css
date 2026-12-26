@@ -100,3 +100,6 @@ svg text.number{fill:var(--white);font-weight:700}
 
 #checks .skipped{opacity:.75}#checks .skipped::before{content:"–";font:700 13px/11px var(--plain);text-align:center}
 #ownSa+button{margin-left:8px}
+svg .note{font-weight:600;fill:var(--ink);stroke:var(--white);stroke-width:7;stroke-linejoin:round;paint-order:stroke}.halo{stroke:var(--white);stroke-width:7;stroke-linecap:round}.frame{fill:none;stroke:var(--ink);stroke-width:3}
+#scene svg svg{overflow:hidden}#scene{position:relative}
+.credit{position:absolute;left:0;bottom:0;margin:0;padding:2px 8px;font-size:11px;line-height:1.4;background:var(--white);color:var(--ink)}.credit a{color:inherit}

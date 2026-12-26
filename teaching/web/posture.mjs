@@ -4,7 +4,7 @@
 // Lip and finger limits were set from one experienced player's clip (151 frames, 26 Dec 2026), not from learners.
 // There the line sat 0.13 face widths above the mouth point (middle 90%: 0.18 above to 0.01 above) and crossed
 // the near index finger 0.8 joints from its tip. Widen or narrow them when labelled learner footage exists.
-export const LIMITS = {rise: 14, drop: 32, roll: 14, lipAbove: -.24, lipBelow: .08}
+export const LIMITS = {rise: 14, drop: 38, roll: 14, lipAbove: -.24, lipBelow: .08}
 const HANDS_MEET = .56 // between holes 3 and 4, as a share of the way from lips to far end
 const degrees = (a, b) => Math.atan2(b[1] - a[1], Math.abs(b[0] - a[0])) * 180 / Math.PI
 
