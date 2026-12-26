@@ -47,6 +47,19 @@ const SUNG = /^(sa+|re+|ga+|a+h*|h?m+|la+|सा+|रे+|गा*|आ+|सार
 export const isSinging = text => { const w = words(text); return w.length > 0 && w.every(x => SUNG.test(x)) }
 
 const PROMISE = /\b(I am|I'm|I will|I'll|I can|let me|shall I)\b[^.?!]{0,25}\bplay(ing)?\b|बजा(ता|ती|ते|ऊँ|ऊं|ऊँगा|ऊँगी) |सुना(ता|ती|ते) (हूँ|हूं|हैं)|(বাজাচ্ছি|শোনাচ্ছি|বাজিয়ে শোনাই)/i
+// Everyday requests need no model. Only whole sentences match, so anything longer or unclear still goes to it.
+const PLAIN = [
+  ['play_note', /^(can you |could you |please )?play (it|that|the note|the sound|this)?( one more time| once more| again)( please)?$|^(एक बार )?(फिर से|दोबारा) (बजाइए|बजाओ|सुनाइए|सुनाओ)$|^(আবার|আরেকবার) (বাজান|শোনান)$/iu],
+  ['next_step', /^(ok |okay )?(next|next step|go on|move on|go to the next step)( please)?$|^(आगे|आगे बढ़िए|आगे चलिए|अगला)$|^(এগিয়ে চলুন|পরেরটা)$/iu],
+  ['previous_step', /^(go back|previous step|go back one step|go to the previous step)( please)?$|^(पीछे|पीछे चलिए)$|^(পিছনে চলুন)$/iu],
+  ['next_lesson', /^(go to the |the )?next lesson( please)?$|^अगला पाठ$|^পরের পাঠ$/iu],
+  ['previous_lesson', /^(go (back )?to the |the )?previous lesson( please)?$|^पिछला पाठ$|^আগের পাঠ$/iu],
+  ['check_again', /^(can you |please )?check my (stance|posture|hold|position)( again)?( please)?$/iu],
+  ['repeat', /^(can you |please )?(repeat that|say that again|repeat)( please)?$|^(फिर से कहिए|दोबारा कहिए)$|^(আবার বলুন)$/iu],
+  ['pause', /^(pause|wait|stop|hold on|one minute|wait a minute)( please)?$|^(रुकिए|रुको)$|^(থামুন|দাঁড়ান)$/iu]
+]
+export const plainRequest = (text, able) => { const t = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim(); return PLAIN.find(([a, r]) => able.includes(a) && r.test(t))?.[0] || null }
+
 // Neither the sound nor the words are stored or logged.
 export class Doubts {
   constructor({sarvam, speech}) { Object.assign(this, {sarvam, speech, recent: []}) }
@@ -58,7 +71,9 @@ export class Doubts {
     if (!question || isSinging(question)) return ignore
     const lines = lesson.steps.map(line), checks = lesson.checks ? Object.values(checkLines(locale)) : []
     if (isEcho(question, [...lines, ...checks, ...this.recent])) return {...ignore, echo: true}
-    const {language, script} = VOICES[locale], able = actionsFor(lesson, step), notes = [...new Set(lesson.notes)]
+    const {language, script} = VOICES[locale], able = actionsFor(lesson, step), notes = [...new Set(lesson.notes)], plain = plainRequest(question, able)
+    if (plain === 'check_again') return {action: plain, question, part: null}
+    if (plain) return {action: plain, question, note: null}
     const reply = await this.sarvam.chat([{role: 'system', content: `You are a warm, patient Indian music guru. An adult is in one of their very first ${lesson.instrument} lessons with you. Their hands are on the instrument, so the microphone is always open. You are given one thing that was just said in the room, turned into text. The text is sometimes misheard: only when the words make no sense as they stand, take the request about this lesson that they sound like. For example, "play the sounder gain" is play the sound again. A sentence that makes sense means what it says.
 First decide whether it was meant for you. forGuru is true for anything a learner would say to their teacher in this lesson: a question, a request, a doubt, a difficulty, or being ready. forGuru is false for talk with someone else in the room, a phone call, television, muttering, counting, or a fragment without clear meaning. A single word such as again, next, stop or ready is a request to you. When it could be about this lesson, prefer true. Greetings, plans, meals, work, family and things around the house are for someone else, so forGuru is false even when they are full sentences or requests, such as closing a door, bringing something or sending a file. A joke, a trick or an unrelated question put to you is forGuru true with action answer.
 Then choose one action:

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {CHECKS, Gate, crossing, handOnFlute, posture} from '../web/posture.mjs'
+import {CHECKS, Gate, Sight, closing, crossing, fingering, handOnFlute, posture} from '../web/posture.mjs'
 import {Breaths, hear} from '../web/tone.mjs'
 
 const flute = [[400, 210], [80, 260]] // lips, far end
@@ -102,4 +102,29 @@ test('only separate, long, steady flute tones count as breaths', () => {
   assert.equal(run(new Breaths({saHz: 523}), 0, 4000, quiet).advice(4000).key, 'silence')
   const over = run(new Breaths({saHz: 523}), 0, 4000, tone(1480))
   assert.equal(over.done, 0); assert.equal(over.advice(4000).key, 'hard')
+})
+
+test('hole directions follow the note, and an unknown hole is never corrected', () => {
+  const pose = {states: ['●', '?', '?', '●', '○', '?'], raised: [false, null, true, false, null, true]}
+  assert.deepEqual(fingering(pose, '111000'), [true, null, 'cover', 'lift', true, true])
+  assert.deepEqual(fingering({}, '111000'), Array(6).fill(null))
+})
+test('a lifted finger is missing, not badly placed', () => {
+  const values = {parts: [{place: 'near', parts: {index: true, middle: 'tips', ring: 'ring'}}]}
+  assert.equal(closing(values, '111000', []), 'tips'); assert.equal(closing(values, '100000', []), true)
+  assert.equal(closing(values, '111000', [null, true, true]), true); assert.equal(closing({parts: []}, '111000'), null)
+})
+test('a direction needs most of the last moments, stays until put right, and is not nagged', () => {
+  const s = new Sight(), v = holes => ({face: true, flute: true, nearSeen: true, level: true, holes}), wrong = [true, true, 'cover', null, null, null], right = [true, true, true, null, null, null]
+  let t = 0
+  const run = (values, n) => { let f; for (let i = 0; i < n; i++) { t += 100; s.push(t, values(i)); f = s.fault(t, ['level', 'holes']) } return f }
+  assert.equal(run(i => v(i % 3 ? right : wrong), 40), null, 'one bad frame in three is noise')
+  const f = run(() => v(wrong), 20)
+  assert.deepEqual([f.key, f.hole], ['cover', 2])
+  assert.equal(run(i => v(i % 2 ? right : wrong), 20).key, 'cover', 'no flicker')
+  run(() => v(wrong), 30)
+  assert.equal(s.toSay(t), 'cover'); assert.equal(s.toSay(t + 3000), null); assert.equal(s.toSay(t + 13000), 'cover'); assert.equal(s.toSay(t + 60000), null)
+  assert.equal(run(() => v(right), 30), null)
+  assert.equal(run(() => ({face: true, flute: null}), 30).key, 'flute')
+  assert.equal(s.fault(t, []), null, 'nothing is corrected while only listening')
 })

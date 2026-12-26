@@ -5,7 +5,7 @@ import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHandler} from '../server.mjs'
-import {actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
+import {plainRequest, actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
 import {LESSONS} from '../lessons/index.mjs'
 import {services} from '../src/setup.mjs'
 import {Steady} from '../web/posture.mjs'
@@ -147,4 +147,11 @@ test('the guru never just promises to play', async () => {
   assert.equal((await (await s.ask(clip(1), {query: 'lesson=bansuri-sa-01&step=2&locale=en-IN'})).json()).action, 'play_note')
   const t = await start({question: 'Is this right?', answer: 'Breathe slowly while you play one long note.'})
   assert.equal((await (await t.ask(clip(1), {query: 'lesson=bansuri-sa-01&step=2&locale=en-IN'})).json()).action, 'answer')
+})
+test('everyday requests need no model, and anything longer still goes to it', async () => {
+  const able = actionsFor(LESSONS.find(l => l.id === 'bansuri-sa-01'), 4)
+  for (const [said, action] of [['Play that again, please.', 'play_note'], ['Next!', 'next_step'], ['Check my stance again', 'check_again'], ['एक बार फिर से बजाइए।', 'play_note'], ['আগের পাঠ', 'previous_lesson'], ['Hold on', 'pause']]) assert.equal(plainRequest(said, able), action, said)
+  for (const said of ['Play Re again', 'What comes next?', 'Wait for me at the station', 'Stop it, Rahul']) assert.equal(plainRequest(said, able), null, said)
+  const s = await start({question: 'Next step please'})
+  assert.equal((await (await s.ask(clip(1))).json()).action, 'next_step'); assert.equal(s.calls.length, 1)
 })

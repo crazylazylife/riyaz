@@ -29,8 +29,8 @@ function upstream({reply = () => ({verdict: 'low', action: 'replay', text: 'I he
   }
   return {calls, send}
 }
-async function start({key = '', send, data = folder(), ...options} = {}) {
-  const s = services({key, send, data})
+async function start({key = '', send, data = folder(), rewrite = true, ...options} = {}) {
+  const s = services({key, send, data, rewrite})
   const server = createServer(createHandler(s, options))
   await new Promise(r => server.listen(0, '127.0.0.1', r))
   cleanup.push(() => server.close())
@@ -142,4 +142,10 @@ test('pages are served, private files and unknown speech are not', async () => {
   assert.equal((await fetch(s.base + '/api/tutor/lessons/bansuri-sa-01?locale=hi-IN')).status, 400)
   const usage = await (await fetch(s.base + '/api/tutor/usage')).text()
   assert.ok(!usage.includes('secret'))
+})
+
+test('corrections use our own lines, so practising calls no chat model', async () => {
+  const up = upstream(), s = await start({key: 'k', send: up.send, rewrite: false})
+  const cue = await (await s.post('/api/v1/coach', examples.flute)).json()
+  assert.equal(cue.source, 'fallback'); assert.ok(cue.speechUrl); assert.equal(up.calls.length, 0)
 })

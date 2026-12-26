@@ -54,6 +54,19 @@ When every item of Hold, Fingers or Lips has looked right, the learner holds the
 
 Limits in web/posture.mjs come from one experienced player's clip and were tried on that same clip, so they are not an accuracy result.
 
+## Directions on the learner's video
+
+Once the camera is open in a flute lesson it stays open, through every step and into the next lesson, until the learner turns it off at the top or leaves the lessons. web/tutor.mjs runs one tracking loop (watch). web/directions.mjs draws on the video: a line where the flute should be, arrows for the way to move, and the current note's six holes above the fingers. The short six-hole scan is shown the same way, and a saved scan serves every later note while the camera is open.
+
+- Sight in web/posture.mjs picks one direction at a time. Most of the last 1.8 seconds must agree, and it stays until put right.
+- Hole directions follow the vision module's findings: lifts are read well, covered holes often are not. An unknown hole is never corrected, and a lifted finger is not called badly placed. When the right note sounds, fingers and lips are not corrected.
+- If the arrow is not enough, the guru says the matching line, at most twice in a step and not within 12 seconds of the last one.
+- These are estimates to guide the learner. They never decide whether a note passes, and never reach the coach. visionVerified stays false.
+
+## Sarvam calls
+
+Lesson lines, tips and corrections are our own text, bought as speech once and then played from disk. Practising calls no chat model. SARVAM_REWRITE_TIPS=1 lets the model word corrections again. Everyday requests such as "next" or "play that again" are matched here after transcription. After five clips in a row that were not meant for the guru, listening rests until the learner taps it.
+
 ## Speaking to the guru
 
 The learner's hands are on the instrument, so the guru listens whenever a lesson is open. It decides whether something was meant for it, then answers or acts: play the note (again, or slower), say it again, next or previous step, next or previous lesson, look at the hold again, pause, carry on. Anything else goes on as if nothing was said. Listening can be turned off at the top, and then an Ask a doubt button appears.
@@ -92,6 +105,8 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz,
 | GET /api/tutor/usage | Credits spent and left today |
 
 ## Not yet verified
+
+Video directions were checked on one experienced player's clip, not on a learner. A flute held very steeply can be followed wrongly, so the arrow may name the fingers instead of the slope. The six-hole scan has only passed synthetic tests. Guitar has no camera tracking.
 
 Speaking to the guru was checked live with computer voices fed straight to the page, and its decisions with 44 written sentences in English, Hindi and Bengali. Flute, guitar and humming were tested as generated tones only. Echo from real loudspeakers, a noisy room, accents and Safari are untested. The four-second hold was checked with a clip frozen at six moments, not with a learner.
 

@@ -1,16 +1,18 @@
 // Opens the camera and microphone for posture checks. Frames are read in this tab and dropped: nothing is stored or sent.
 // Measuring belongs to prototype/vision.mjs. This file only feeds it and draws the learner's mirror.
 import {hear} from './tone.mjs'
-import {posture} from './posture.mjs'
+import {closing, fingering, posture} from './posture.mjs'
+import {direct as arrows} from './directions.mjs'
 
+let savedAt = -Infinity
 let scan, stream, audio, analyser, samples, video, tools, models, opening = 0
 export const canvas = document.createElement('canvas')
 canvas.width = 960; canvas.height = 540; canvas.className = 'mirror'
 const view = canvas.getContext('2d')
 const still = document.createElement('canvas'), pixels = still.getContext('2d', {willReadFrequently: true})
-const COLOURS = {line: '#fffaf0', good: '#eda41f', bad: '#ad2d1c', ink: '#1f1510'}
 
 export const isOpen = () => !!stream
+export const hasVideo = () => !!(stream && video)
 export const canSee = () => !!(stream && models)
 export async function open({sight = true} = {}) {
   if (stream && (video || !sight)) return
@@ -43,34 +45,26 @@ export function listen() {
   analyser.getFloatTimeDomainData(samples)
   return hear(samples, audio.sampleRate)
 }
-export function look({marks = true, check, measure = true} = {}) {
+// holes: the note's pattern, drawn over the flute. direction(values) picks what to show: {key, hole, text, good}.
+// calibrate: may ask for the short six-hole scan when tracking stays unsure. A saved scan serves every later note while the camera is open.
+export function look({check, calibrate = check === 'fingers', holes = null, direction = () => null} = {}) {
   if (!video?.videoWidth) return null
-  const h = Math.round(960 * video.videoHeight / video.videoWidth)
+  const h = Math.round(960 * video.videoHeight / video.videoWidth), now = performance.now()
   for (const c of [canvas, still]) { c.width = 960; c.height = h }
   pixels.drawImage(video, 0, 0, 960, h)
   view.drawImage(still, 0, 0)
-  if (!models || !measure) return null
+  if (!models) return null
   const seen = tools.analyse(still, models), face = models.face.detect(still).detections
   if (face.length === 1) seen.eyes = face[0].keypoints.slice(0, 2).map(p => [p.x * 960, p.y * h]).sort((a, b) => a[0] - b[0])
   scan ??= tools.calibration()
   const frame = tools.read(pixels), pose = tools.track(frame, seen, null, scan.layout)
   const {pair} = pose, values = posture(seen, pair)
   if (check === 'lips') values.lips = tools.placement(seen, pose, tools.lipPoints(still, models.lips, seen))
-  values.roll = scan.update(frame, seen, pose, performance.now(), check === 'fingers')
-  if (marks) draw(pair, values)
+  else if (holes) values.lips = null // the rough estimate is not good enough to correct someone while they play
+  if (holes) { values.holes = fingering(pose, holes); values.near = closing(values, holes, pose.raised) }
+  values.roll = scan.update(frame, seen, pose, now, calibrate)
+  if (values.roll.saved) savedAt = now
+  arrows(view, {now, seen, pose, values, holes, saved: now - savedAt < 2500, ...direction(values)})
   return values
-}
-const PART = {index: [8, 7, 6], middle: [12, 11, 10], ring: [16, 15]}
-function draw(pair, {parts, level}) {
-  const stroke = (points, width, colour) => {
-    view.beginPath(); points.forEach((p, i) => i ? view.lineTo(...p) : view.moveTo(...p))
-    view.lineWidth = width; view.strokeStyle = colour; view.lineCap = view.lineJoin = 'round'; view.stroke()
-  }
-  if (pair) { stroke(pair, 9, COLOURS.ink); stroke(pair, 4, level === true ? COLOURS.good : COLOURS.line) }
-  // Mark the part of each finger that should lie over its hole.
-  for (const {hand, parts: verdicts} of parts) for (const [name, joints] of Object.entries(PART)) {
-    const points = (name === 'ring' ? joints : joints.slice(1)).map(j => hand[j])
-    stroke(points, 14, COLOURS.ink); stroke(points, 8, verdicts[name] === true ? COLOURS.good : verdicts[name] === null ? COLOURS.line : COLOURS.bad)
-  }
 }
 addEventListener('pagehide', close)

@@ -57,6 +57,20 @@ export function posture({hands = [], mouth, size, eyes}, pair) {
   return out
 }
 
+// Compares what the camera makes of each hole with the note's pattern ('1' closed). True, 'cover', 'lift', or null when it cannot tell.
+export function fingering({states, raised} = {}, holes) {
+  return [...holes].map((want, i) => {
+    const got = states?.[i] === '●' ? '1' : states?.[i] === '○' || raised?.[i] === true ? '0' : null
+    return got === null ? null : got === want ? true : want === '1' ? 'cover' : 'lift'
+  })
+}
+// How the near hand closes its holes, leaving out the fingers this note lifts.
+// A finger that is up in the air is not badly placed: it is missing, and fingering() says so.
+export function closing({parts}, holes, raised = []) {
+  const near = parts.find(h => h.place === 'near'), used = ['index', 'middle', 'ring'].filter((_, i) => holes[i] === '1' && raised?.[i] !== true).map(n => near?.parts[n] ?? null).filter(v => v !== null)
+  return used.length ? used.find(v => v !== true) || true : null
+}
+
 export const CHECKS = {
   hold: ['flute', 'nearSeen', 'farSeen', 'level', 'head'],
   fingers: ['near', 'far'],
@@ -140,5 +154,46 @@ export class Steady {
     const [key] = Object.entries(this.why).sort((a, b) => b[1] - a[1])[0] || []
     this.why = {}
     return key ? {key} : null
+  }
+}
+
+// Watches all the time and picks the one thing to show on the video. It needs most of the last moments to agree,
+// and keeps a direction up until it is clearly put right, so arrows do not flicker.
+export class Sight {
+  constructor({windowMs = 1800, frames = 5, start = .65, stay = .35, sayMs = 4000, gapMs = 12000, times = 2} = {}) {
+    Object.assign(this, {windowMs, frames, start, stay, sayMs, gapMs, times, seen: [], now: null, said: {}, saidAt: -Infinity})
+  }
+  clear() { this.seen = []; this.now = null }
+  push(timeMs, values) {
+    this.seen.push({timeMs, values})
+    while (timeMs - this.seen[0].timeMs > this.windowMs) this.seen.shift()
+  }
+  // items: what matters in this step, most important first. 'holes' looks at each hole of the note.
+  fault(timeMs, items) {
+    const found = this.find(items)
+    this.now = found && {...found, since: this.now?.key === found.key && this.now.hole === found.hole ? this.now.since : timeMs}
+    return this.now
+  }
+  find(items) {
+    if (!items.length || this.seen.length < this.frames) return null
+    const same = (key, hole) => this.now?.key === key && this.now.hole === hole
+    const share = k => this.seen.filter(s => s.values[k] === true).length / this.seen.length
+    for (const [k, key] of [['face', 'face'], ['flute', 'flute'], ['nearSeen', 'hands']]) if (share(k) < (same(key) ? .5 : .25)) return {key, unseen: true}
+    for (const item of items) for (const hole of item === 'holes' ? [0, 1, 2, 3, 4, 5] : [undefined]) {
+      const known = this.seen.map(s => hole === undefined ? s.values[item] : s.values.holes?.[hole]).filter(v => v !== null && v !== undefined)
+      if (known.length < this.frames) continue
+      const counts = {}
+      for (const v of known) if (v !== true) counts[v] = (counts[v] || 0) + 1
+      const [key, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || []
+      if (key && n / known.length >= (same(key, hole) ? this.stay : this.start)) return {key, hole}
+    }
+    return null
+  }
+  // The arrow is always there. The voice helps only when it was not enough, and does not nag.
+  toSay(timeMs, {waited = this.sayMs} = {}) {
+    const f = this.now
+    if (!f || timeMs - f.since < waited || timeMs - this.saidAt < this.gapMs || (this.said[f.key] || 0) >= this.times) return null
+    this.said[f.key] = (this.said[f.key] || 0) + 1; this.saidAt = timeMs
+    return f.key
   }
 }

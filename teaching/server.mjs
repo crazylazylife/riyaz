@@ -97,7 +97,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam}, {perMinut
       try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
       if (!lesson) throw new HttpError(404, 'Unknown lesson')
       const t = content(l)
-      return json({...lesson, doubts: doubts.ready(), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
+      return json({...lesson, doubts: doubts.ready(), tips: lesson.tips && Object.fromEntries(Object.entries(lesson.tips).map(([k, v]) => [k, say(v)])), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
     if (url.pathname === '/api/tutor/usage') {
       const s = budget.read()

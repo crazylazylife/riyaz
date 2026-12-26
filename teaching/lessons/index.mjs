@@ -33,6 +33,7 @@ const flutePosture = {
   steps: [['explain', 'welcome', 'player', 'camera'], ['show', 'parts', 'parts'], ['show', 'hold', 'player', 'hold'],
     ['show', 'fingers', 'fingers', 'fingers'], ['show', 'lips', 'lips', 'lips'], ['try', 'try', 'blow', 'blow'], ['reflect', 'riyaz', 'blow', 'breaths']]
 }
+const TIP_KEYS = ['raise', 'lower', 'head', 'tips', 'deep', 'ring', 'lipsDown', 'lipsUp', 'cover', 'lift']
 export const checkLines = locale => Object.fromEntries(Object.entries(content(locale)).filter(([k]) => k.startsWith('check.')).map(([k, v]) => [k.slice(6), v]))
 const taught = (id, instrument, notes, holds) => ({
   id, instrument, notes, holds, phrase: new Set(notes).size > 1,
@@ -96,6 +97,8 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
     noteNames: Object.fromEntries(lesson.notes.map(n => [n, t['note.' + n]])),
     frets: flute ? null : Object.fromEntries(lesson.notes.map(n => [n, FRET[n]])),
     checks: lesson.checks ? checkLines(locale) : null,
+    // What the guru may say about the hold while a note is practised, when the video shows a lasting reason.
+    tips: flute && !lesson.checks ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
     steps: lesson.steps.map(([kind, key, diagram = null, check = null]) =>
       ({kind, diagram, check, text: t[key.includes('.') ? key : id + '.' + key]}))
   }

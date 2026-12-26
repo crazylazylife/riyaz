@@ -77,8 +77,9 @@ Verdicts: silence = no clear note was heard. low or high = the note was below or
 
 // Wording is bought once per situation. Two variants keep a repeated mistake from sounding like a recording.
 export class Coach {
-  constructor({sarvam, speech, file, log = () => {}}) {
-    Object.assign(this, {sarvam, speech, file, log, pending: new Map()})
+  constructor({sarvam, speech, file, rewrite = false, log = () => {}}) {
+    // rewrite: let the chat model word corrections. Off by default: wording bought earlier is reused, and otherwise our own lines are spoken.
+    Object.assign(this, {sarvam, speech, file, rewrite, log, pending: new Map()})
     try { this.cache = new Map(existsSync(file) ? Object.entries(JSON.parse(readFileSync(file, 'utf8'))) : []) } catch { this.cache = new Map() }
   }
   async cue(attempt, wantedVoice) {
@@ -100,7 +101,7 @@ export class Coach {
     const key = JSON.stringify([PROMPT_VERSION, attempt.locale, attempt.instrument, facts.note, facts.heard, facts.verdict,
       suggestion, [...attempt.allowedActions].sort(), variant])
     if (this.cache.has(key)) return this.cache.get(key)
-    if (!this.sarvam.ready()) return null
+    if (!this.rewrite || !this.sarvam.ready()) return null
     if (!this.pending.has(key)) {
       this.pending.set(key, this.sarvam.chat(messages(attempt, facts), {
         model: COACH_MODEL, maxTokens: 300, temperature: 0.6, schema: schemaFor(attempt.allowedActions), kind: 'coach', timeout: 6000
