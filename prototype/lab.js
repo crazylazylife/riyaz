@@ -1,10 +1,12 @@
+import {practice,targetHz,comparePitch} from './practice.mjs'
+let session=practice(),goodSince,lastPitchTime,noticeUntil=0
 import {frame} from './frame.mjs'
 let frameNumber=0, startedAt=0
 function emitFrame(obs,result){
   const time=url?v.currentTime*1000:performance.now()-startedAt
   window.dispatchEvent(new CustomEvent('riyaz:frame',{detail:frame(time,hz,obs,result)}))
 }
-import {load,analyse,calibrate,track,read} from './vision.mjs'
+import {load,analyse,calibrate,track,read,resetTracking} from './vision.mjs'
 // Throwaway feasibility probe. No network, recording or persistent storage.
 const el = id => document.getElementById(id)
 let v = el('video')
@@ -16,8 +18,10 @@ function showHoles(states=[]) {
   el('holes').innerHTML=Array.from({length:6},(_,i)=>'<span>'+(i+1)+'<br>'+(states[i]||'?')+'</span>').join('')
 }
 function reset(){
+  resetTracking(canvas)
   points=[];tracker=frozen=previous=null
-  el('undo').disabled=true;el('freeze').textContent='Freeze to mark'
+  session=practice();el('guide').hidden=el('skip').hidden=true;noticeUntil=0
+  el('undo').disabled=true;el('freeze').textContent='Manual fallback'
   showHoles();say('Face the camera with the flute at your lips.')
 }
 async function initialise(){
@@ -28,7 +32,7 @@ async function initialise(){
 function clearPitch(){
   hz=0; historyHz=[]; el('tune').disabled=true
   el('note').textContent='—'; el('pitch').textContent='Waiting for a steady tone'
-  el('relative').textContent='Sa reference: '+el('sa').value+' Hz'
+  updateMeter()
 }
 function stop(){
   generation++;still=null;el("freeze").disabled=true;reset(); clearPitch()
@@ -53,7 +57,7 @@ async function start(mode,file){
       source=audio.createMediaElementSource(v); source.connect(audio.destination)
       v.onloadedmetadata=()=>{el('seek').max=v.duration; el('transport').style.display='flex'}
       v.onerror=()=>say('Cannot decode this file. Try an MP4 with H.264 video and AAC audio.')
-      v.onpause=clearPitch; v.onseeking=clearPitch
+      v.onpause=clearPitch; v.onseeking=()=>{resetTracking(canvas);clearPitch();session=practice();el('guide').hidden=el('skip').hidden=true}
       v.src=url=URL.createObjectURL(file)
     }else{
       const media=await navigator.mediaDevices.getUserMedia({video:mode==='live',audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
@@ -64,7 +68,7 @@ async function start(mode,file){
     if(token!==generation)return
     analyser=audio.createAnalyser(); analyser.fftSize=4096
     samples=new Float32Array(analyser.fftSize); source.connect(analyser)
-    say(mode==='mic'?'Mic active. Play one sustained note.':'Freeze to mark the bands and holes.')
+    say(mode==='mic'?'Mic active. Play one sustained note.':'Raise the flute to your lips for automatic detection.')
   }catch(e){if(token===generation){stop(); say('Input unavailable. Check browser permissions and device. '+e.message)}}
 }
 // Normalised autocorrelation, first strong local peak. Reject quiet or irregular blocks.
@@ -98,11 +102,30 @@ function listen(){
   hz=[...historyHz].sort((a,b)=>a-b)[1];el('tune').disabled=false
   const m=69+12*Math.log2(hz/440), n=Math.round(m)
   el('note').textContent='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[n%12]+(Math.floor(n/12)-1)
-  el('pitch').textContent=hz.toFixed(1)+' Hz · '+Math.round(100*(m-n))+' cents from nearest note'
-  const delta=12*Math.log2(hz/Number(el('sa').value)), k=Math.round(delta)
-  const swara=({0:'Sa',2:'Re',4:'Ga'})[k]
-  el('relative').textContent=!Number.isFinite(delta)?'Enter a positive Sa frequency.':swara?swara+' · '+Math.round(100*(delta-k))+' cents from target':'Outside this Sa / Re / Ga exercise'
+  el('pitch').textContent=hz.toFixed(1)+' Hz measured'
+  updateMeter()
 }
+function updateMeter(){
+  const steps=Number(el('exercise').value),sa=Number(el('sa').value)
+  const expected=targetHz(sa,steps)
+  const name=el('exercise').selectedOptions[0].textContent
+  el('expected').textContent=expected?name+' · '+expected.toFixed(2)+' Hz':sa?'Outside the detector range':'Set Sa to see the target'
+  const verdict=comparePitch(hz,expected), now=performance.now()
+  el('needle').hidden=!verdict
+  if(!verdict?.close || now-lastPitchTime>350)goodSince=undefined
+  lastPitchTime=now
+  if(!verdict){
+    el('relative').textContent=expected?'Play '+name+' to check pitch.':'Listening without a target.'
+    return
+  }
+  if(verdict.close)goodSince??=now
+  const held=goodSince===undefined?0:now-goodSince
+  el('needle').style.left='calc('+Math.min(100,Math.max(0,50+verdict.cents/2))+'% - 2px)'
+  el('relative').textContent=(held>=1000?'On target · held 1 s':verdict.label)+' · '+(verdict.cents>0?'+':'')+Math.round(verdict.cents)+' cents'
+}
+function changedTarget(){goodSince=undefined;updateMeter()}
+el('sa').oninput=()=>{el('reference').textContent='Manual reference. Check the flute scale and octave.';changedTarget()}
+el('exercise').onchange=changedTarget
 function raw(){
   if(frozen)return frozen
   if(still)return still
@@ -146,7 +169,7 @@ canvas.onclick=e=>{
   if(points.length<8)return promptPoint()
   try{paint();tracker=calibrate(read(ctx),points)}
   catch(err){points.pop();say(err.message+' Undo or retry.');return}
-  frozen=null;previous=null;el('undo').disabled=true;el('freeze').textContent='Freeze to mark'
+  frozen=null;previous=null;el('undo').disabled=true;el('freeze').textContent='Manual fallback'
 }
 async function inspect(src){
   const img=new Image()
@@ -176,19 +199,35 @@ function render(){
   if(!model)return
   const token=still||v.currentTime
   const obs=analyse(canvas,model)
-  const result=track(read(ctx),obs,tracker)
+  const pixels=read(ctx)
+  const result=track(pixels,obs,tracker,session.layout)
+  const now=performance.now()
+  if(!still&&!tracker){
+    const review=session.update(pixels,result,now)
+    result.states=review.states
+    if(review.saved)noticeUntil=now+3000
+    el('skip').hidden=!review.request
+    el('guide').hidden=!review.request&&now>=noticeUntil
+    el('guide').textContent=review.request?'I can’t see enough holes. Pause, keep the flute in place near your lips, roll the holes towards the camera and lift the six playing fingers briefly. Support the tube with your thumbs.':'Six positions saved for this session. Return to playing position.'
+  }
   previous=token
   for(const hand of obs.hands){
     for(const end of [4,8,12,16,20]){
       for(let i=end-3;i<=end;i++)line(hand[i===end-3?0:i-1],hand[i],'#60f6cb')
     }
   }
-  result.pair?.forEach((p,i)=>mark(p,i,'#ffc34d'))
-  result.holes?.forEach((p,i)=>mark(p,i+2,{'●':'#ff966a','○':'#69ffd9'}[result.states?.[i]]||'white'))
+  if(result.auto)line(...result.pair,'#ffc34d')
+  else result.pair?.forEach((p,i)=>mark(p,i,'#ffc34d'))
+  result.holes?.forEach((p,i)=>{
+    ctx.setLineDash(result.auto&&!result.visible[i]?[3,3]:[])
+    mark(p,i+2,{'●':'#ff966a','○':'#69ffd9'}[result.states?.[i]]||'white')
+    ctx.setLineDash([])
+  })
   showHoles(result.states)
   if(!still)emitFrame(obs,result)
   el('report').textContent='Frame '+(++frameNumber)+' · '+(obs.mouth?'Face in view':'Check face')+' · '+obs.hands.length+(obs.hands.length===1?' hand':' hands')+(result.scores?' · band match '+result.scores.map(n=>n.toFixed(2)).join(' / '):'')
-  say(result.reason||'Tracking · '+result.states.filter(s=>s!=='?').length+' of 6 holes estimated. Check circles for drift.')
+  const mode=result.auto?(session.layout?'Mapped':'Auto')+' · aperture candidates: '+result.visible.filter(Boolean).length:'Manual'
+  say(result.reason||mode+' · '+result.states.filter(s=>s!=='?').length+' of 6 states estimated. Check alignment.')
 }
 function tick(t){
   requestAnimationFrame(tick)
@@ -202,10 +241,16 @@ function tick(t){
   }else if(analyser)emitFrame()
   if(url){el('seek').value=v.currentTime;el('time').textContent=v.currentTime.toFixed(2)+' s'}
 }
+el('skip').onclick=()=>{session.skip();el('guide').hidden=el('skip').hidden=true}
 el('live').onclick=()=>start('live');el('mic').onclick=()=>start('mic')
 el('file').onchange=e=>{const file=e.target.files[0];if(file)start('clip',file);e.target.value=''}
 el('play').onclick=()=>{if(v.paused){audio.resume();v.play()}else v.pause()}
 el('seek').oninput=e=>v.currentTime=Number(e.target.value)
-el('reset').onclick=reset;el('stop').onclick=stop;el('tune').onclick=()=>el('sa').value=hz.toFixed(2)
+el('reset').onclick=reset;el('stop').onclick=stop;el('tune').onclick=()=>{
+  el('sa').value=hz.toFixed(2)
+  el('reference').textContent='Relative to your recorded Sa. This cannot verify the tuning of Sa itself.'
+  changedTarget()
+}
+updateMeter()
 window.addEventListener('pagehide',stop)
 showHoles();requestAnimationFrame(tick)

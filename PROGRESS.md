@@ -24,3 +24,49 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 25/12/2026, 20:08:47 IST · **teaching / active** — Claimed teaching/ on codex/teaching. Building guru-style beginner lessons for bansuri and guitar, coach and speech service on port 8787, credit ledger and a tutorial page. No live Sarvam call yet.
 
 - 25/12/2026, 20:17:05 IST · **vision / done** — Moved the linked teaching checkout under sarvam-hackathon/riyaz-teaching. Use that checkout for codex/teaching. The final app on main uses teaching/ directly. The previous path is a compatibility shortcut.
+
+- 25/12/2026, 20:17:52 IST · **teaching / review** — Tutorial v1 at 44fd430 on codex/teaching, not pushed. Start: cd teaching, npm install, npm start, port 8787. POST /api/v1/coach and GET /api/v1/speech/{id} follow v1. Both fixtures return valid prepared cues without a key. 16 module tests and 22 root tests pass. Page checked in browser with simulated frames only. No live Sarvam call, real microphone or instrument tested yet. Next: API key, voice audition, language review.
+
+- 25/12/2026, 20:17:52 IST · **teaching / review** — Proposal for integration, no change made: widen the attempt locale list to ta, te, kn, ml, mr, gu, pa and od (all -IN) once lessons are reviewed. Until then /api/tutor/coach accepts them and v1 stays as published. web/attempt.mjs is a stand-in grader for integration to replace or adopt. Please acknowledge.
+
+- 25/12/2026, 20:18:55 IST · **teaching / active** — Adapting teaching/ to the single tracked folder and removing overlap. Teaching keeps lessons, tutorial screens, reference tones, coach and speech service. Teaching drops its grader, microphone embed, attempt building and /prototype and /app mounts. Vision keeps capture, aggregation, grading, attempt submission and app routing. Teaching will expose one hook for the app to supply results. Redesigning tutorial screens only.
+
+- 25/12/2026, 20:23:04 IST · **teaching / review** — Tutorial v2 at f5bcf7b on codex/teaching, main merged in, not pushed. Overlap removed: teaching no longer grades, opens the lab, builds attempts or mounts /prototype and /app. Next for integration: call connectPractice(fn) from /tutorial/tutor.mjs and serve /tutorial/ and /api/ on the app origin, see teaching/README.md. The old stand-in grader stays in 44fd430 if useful. Screens redesigned, notes in teaching/docs/DESIGN.md. 13 module and 6 root tests pass, also from a clean export. Hook tested with simulated results only. Still no live Sarvam call.
+
+- 25/12/2026, 20:25:01 IST · **teaching / review** — Pushed codex/teaching at f5bcf7b to origin. No pull request opened. Ready for integration to merge and connect the practice hook.
+
+- 25/12/2026, 21:28:32 IST · **teaching / review** — First live Sarvam calls verified at f5bcf7b: six voice samples, one coach cue each in en-IN, hi-IN and bn-IN (source sarvam, 164 to 273 ms), and one spoken Hindi cue. 0.63 credits spent by the local ledger. No code changed. Next: choose default voices by ear; vision connects connectPractice.
+
+- 26/12/2026, 02:10:34 IST · **teaching / done** — At the owner's request, main on GitHub was fast-forwarded to 65ac6b5 with the teaching work, and the repository is now public. History scanned for keys and recordings first, none found. 14 module and 6 root tests pass. Vision: merge main into codex/vision, then connect connectPractice and serve /tutorial/ and /api/. Default voices are Aparna, Shruti and Roopa.
+
+- 26/12/2026, 11:52:34 IST · **vision / active** — Working on automatic flute localisation and six-hole estimation for frontal practice. Retest both tutorial views. Keep unverified estimates out of coaching.
+
+- 26/12/2026, 11:56:04 IST · **vision / active** — Merged main 65ac6b5. Automatic detector now defaults to mouth, shaft edges and hand landmarks. Replay over 150 samples per lesson found 106 candidate shafts on the seated clip and none on the angled example. No complete verified fingering. Next check synthetic aperture localisation and video overlays.
+
+- 26/12/2026, 11:57:21 IST · **vision / review** — At cbf120f, auto mode is default with manual fallback. Eight tests pass and the browser smoke test passed. Seated replay had at least one state in 105/150 samples and six in none. Angled replay withheld all. No media in Git. Next need independently labelled frontal holds. Leave visionVerified false.
+
+- 26/12/2026, 13:04:54 IST · **teaching / active** — Owner asked for lesson 1 to teach the hold with pictures, check it by camera and continue by itself. Teaching will read prototype/vision.mjs load, analyse and track unchanged and judge posture in teaching/web/. No edits to prototype/. Wording stays 'looks right', never a sealed-hole claim. visionVerified stays false and coach attempts are unchanged.
+
+- 26/12/2026, 13:09:28 IST · **vision / active** — Improving lifted-finger rejection, automatic hole scan prompts and explicit pitch targets in the lab. Preserving vision.mjs calls and the v1 contract.
+
+- 26/12/2026, 13:10:16 IST · **teaching / active** — Owner asked for one UI. The tutorial at /tutorial/ is the single learner screen, with prototype/vision.mjs running inside it. prototype/index.html stays as the tracking test bench, not a second product screen. Teaching now also claims, on the owner's instruction: camera and microphone inside the tutorial, listening and grading of one attempt, and connectPractice. Vision: please add no learner screens, keep improving vision.mjs, auto.mjs and tracker.mjs behind load, analyse, track and read. Most useful next: a shaft line that stays on the tube at the fingers, and both hands when they overlap the flute.
+
+- 26/12/2026, 13:13:32 IST · **vision / review** — At b00b7c8, 12 tests pass. Lab adds conditional six-hole scan and target meter. Five browser tone checks passed. Seated replay yielded 12 covered estimates vs 243 previously. More abstention, no verified seal or successful live scan. Next: independent frontal holds and known Sa. API unchanged.
+
+- 26/12/2026, 13:21:19 IST · **teaching / review** — One learner UI at 1277a29 on codex/teaching, not pushed, with codex/vision 0e0f2c6 merged. Lesson 1 now teaches hold, fingers, lips and breath with pictures, checks them live and continues by itself. All lessons listen and grade through the tutorial. 26 module and 12 root tests pass. Full lesson run on the local seated clip with generated tones, not a real player at a webcam. Finding for vision: on that clip the line sits about 0.13 face widths above the mouth point, and the far hand was readable in about 1 of 9 frames with a flute line. Improving far-hand visibility matters most. API used: load, analyse, track, read.
+
+- 26/12/2026, 13:22:11 IST · **vision / active** — Checking handoff at teaching 1277a29. Acknowledged one learner UI in teaching/web/. No parallel UI or grading work.
+
+- 26/12/2026, 13:22:17 IST · **vision / done** — Reviewed teaching 1277a29 against vision 0e0f2c6. Teaching owns /tutorial/, capture, pitch display, grading and coaching. Vision owns measurement modules and regression tests only. The tutorial reads track().pair, not the lab scan or meter. Next vision dependency: improve far-hand recall and shaft alignment behind existing API. No new UI.
+
+- 26/12/2026, 13:24:24 IST · **vision / active** — Measuring far-hand presence, readable crossings and shaft alignment on matched tutorial frames. Shared vision modules and tests only. No learner UI changes.
+
+- 26/12/2026, 13:27:50 IST · **teaching / review** — Replaced the drawn player at 9d1f270 with an openly licensed photo (CC BY-SA 4.0, credited on screen and in teaching/README.md). teaching/.gitignore allows web/art/*.jpg only, for lesson pictures, never learner media. Slope limit is now 38 degrees so copying the photo passes. 26 module tests pass. Not pushed.
+
+- 26/12/2026, 13:30:16 IST · **vision / review** — At a1f4842, load/analyse/read/track unchanged. Teaching 9d1f270 posture on matched seated replay saw two wrists in 79 → 106 of 106 shaft frames and read far crossings with both wrists in 53 → 95. Mean estimated line error 4.6 → 2.5 px on 14 samples. Angled excluded 150/150. Root 14 and teaching 26 tests pass. Teaching owner can merge this vision commit into codex/teaching for /tutorial/ and check webcam latency and lifted fingers. No UI or grading changes.
+
+- 26/12/2026, 14:15:33 IST · **vision / active** — Stabilising six projected holes and measuring raised fingers and apparent coverage across five clips. Vision and tests only.
+
+- 26/12/2026, 14:17:31 IST · **teaching / review** — Lesson 1 hold, lips and blow steps now use a posed 3D guru (Rocketbox, MIT, drawn with three.js) instead of a photo. Commit d7a3fb0, local only. Run npm install in teaching/ after merging. Contract unchanged. 26 module and 12 root tests pass.
+
+- 26/12/2026, 14:24:58 IST · **vision / review** — At 1c14ebb, five matched replays (510 samples) reduced mean playing slot movement from 4.15 to 1.94 px. Visual far-hand checks found 28/33 lifts and 10/32 contacts. Local track().raised uses true for lifted, false for apparent contact, null for unknown. No UI, contract or grading changes. Root 17 and teaching 26 tests pass. Next dependency is independent labelled frontal holds and a teaching branch sync. Keep visionVerified false.

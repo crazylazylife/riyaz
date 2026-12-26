@@ -79,3 +79,59 @@ Raw estimates from the final pass, near-to-far, excluding calibration. 1 = likel
 ```
 
 Frames 13 and 14 show essentially the same apparent all-down pose. Frame 18 shows two distal fingers raised. These are plausible visual matches. No independent six-hole ground truth or airtight seal is available. A raised finger can still project onto a hole. The calibration pose itself produced a possible false contact at hole 4. Keep visionVerified false. The tracker has not passed the 24/30 independent holds gate. Next collect labelled holds with visible bands and two camera distances. Reject roll and test true overhead cuts independently. The face and mouth checks are heuristics, not viewpoint classification.
+
+## Dec 26 · Automatic mode, no manual marks
+
+The default path uses the detected mouth and hand direction to search for parallel shaft edges. It estimates the far end, projects a fixed relative six-hole layout and searches locally for dark openings. Dashed centres are geometric estimates. Aperture candidates can be shadows between fingers. Finger proximity does not establish a seal. No pitch or expected exercise is used for vision.
+
+Browser replay ran the local MediaPipe and tracking modules at a 960-pixel processing width. Each excerpt used 150 sequential player screenshots, including transitions and possible repeated poses. Silent local review exports replay samples at 12 fps. No images or recordings are tracked in Git.
+
+| Source and approximate start | Shaft candidate | Any hole state | Six states |
+|---|---:|---:|---:|
+| [Angled demonstration, 1:23](https://www.youtube.com/watch?v=BQkrHLE3hRY&t=83s) | 0/150 | 0/150 | 0/150 |
+| [Seated lesson, 4:14](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) | 106/150 | 105/150 | 0/150 |
+
+The first clip is a rejection check. Its steep handheld demonstration differs from the intended playing view. For the second clip, 45 samples had no state, 10 had one, 27 had two, 32 had three, 27 had four and 9 had five. These are coverage counts. No independent six-hole labels were available. Thresholds were adjusted on the same footage. The run cannot be compared directly to the prior manual 20-frame sample. Eight automated tests pass including controlled six-aperture scenes in both directions. Do not enable visionVerified. Next collect independent frontal holds with holes facing the lens before playing, then measure position error and incorrect confident states as the tube rotates.
+
+## Dec 26 · Lift rejection, six-hole prompt and selected pitch
+
+The playing view assumes an upright, front-facing player. Exclude the pinky, check tip height relative to the shaft and require three consecutive contact observations in the lab. Loss of evidence clears the covered state immediately. After sustained uncertainty the app asks the learner to roll the flute in place. Three consistent exposed rows save relative centres in memory. The app may briefly reuse the shaft geometry to find the openings if hand detection is lost during the roll. Reset clears the map. The optional scan times out after 12 seconds.
+
+Replaying the same 150 seated frames with cached MediaPipe landmarks reduced covered estimates from 243 to 12 across 900 possible slots. Open estimates increased from 70 to 77. No full row was saved on that footage. The angled excerpt remained excluded. These counts show much more abstention and do not prove a lower error rate. The scan passed synthetic tests only. Keep visionVerified false.
+
+Chrome simulated microphone check with Sa set to 261.63 Hz and Re selected at 293.67 Hz. Inputs of 261.63, 283, 304, 293.67 and 587.34 Hz respectively showed wrong note low, 64 cents low, 60 cents high, on target after a second and one octave high. Only pitch is assessed. Test with a real flute and independent tuner next.
+
+## Matched replay for flute alignment and far hand
+
+Compared 0e0f2c6 with the revised vision modules using the same 150 saved samples from each of [Music Paathshala at 4:14](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) and [Flute Sargam at 1:23](https://www.youtube.com/watch?v=BQkrHLE3hRY&t=83s). For each version, run fresh MediaPipe detection on each 960 px wide frame, then call track with no calibration and posture from teaching 9d1f270 with the returned pair. No smoothing or audio. Keep samples and overlays local.
+
+Both versions found the flute in the same seated samples (zero-based 38–143) and withheld it in all 150 angled samples. Among those 106 seated detections:
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Two hands together | 79 | 106 |
+| Tutorial assigned a far hand | 81 | 106 |
+| Tutorial read two or more far finger crossings | 55 | 95 |
+| Same crossings with both wrists present | 53 | 95 |
+
+A short line can make the tutorial assign a single near hand to the far side. Prefer the two-wrist comparison. A crossing means the projected finger intersects the projected axis. It cannot establish a seal or even contact.
+
+A manual spot check interpolated the visible tube centre between x=450 and 700, then compared vertical offsets at x=510 and 600 in samples 44, 52, 61, 69, 75, 82, 90, 98, 106, 114, 122, 130, 138 and 142. Mean absolute offset fell from roughly 4.6 to 2.5 pixels and worst from 23.6 to 6.5. Several small offsets increased. These are approximate development measurements on one player. Test independent front-facing webcam footage, lifted fingers, hand loss and latency before grading.
+
+## Six-hole replay on five YouTube excerpts
+
+Baseline f7cdd4b and current track() ran on the same 960 px wide images and cached MediaPipe observations. One fresh memory object per clip, sample elapsed milliseconds, no manual marks, no roll, no microphone. The replay compares raw automatic tracking before the lab's additional practice logic. Only the baseline lift loop was instrumented to record which indices it assigned. Videos are silent 10 fps review copies. Images, recordings and landmarks stay out of Git.
+
+| Source and approximate start | Frames | Mean movement before → after, px |
+|---|---:|---:|
+| [Music Paathshala](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) | 150 | 4.34 → 2.50 |
+| [Divine Bansuri](https://www.youtube.com/watch?v=P2MBTF3LPmM&t=564s) | 90 | 4.89 → 1.96 |
+| [Sargam lesson](https://www.youtube.com/watch?v=w1M587oARx0&t=5s) | 90 | 2.83 → 0.91 |
+| [Alankar](https://www.youtube.com/watch?v=ma2yfC9vXfk&t=1s) | 90 | 4.50 → 2.31 |
+| [Madhu Chapai, demonstration away from lips](https://www.youtube.com/watch?v=mQ9ch7ptMHM&t=395s) | 90 | 7.85 → 3.02 |
+
+The first four clips had 2,232 adjacent slot comparisons. Their mean Euclidean displacement fell from 4.15 to 1.94 px. This includes real motion and tracking lag. A manual horizontal check of seven visible far openings on Divine Bansuri frames 38, 48 and 70 gave approximately 2.5 → 2.9 px mean absolute error. One projected centre missed by about 14 px. Stability alone cannot establish precise alignment. The demonstration yielded 158 individual coverage calls before and zero after. The earlier angled control remained excluded in 150/150 samples in a separate check.
+
+Across 24 selected frames, 65 far-hand positions could be judged approximately by eye. The detector found 15 → 28 of 33 lifts and 8 → 10 of 32 apparent contacts. Misses include abstentions. These clips were used during development. No independent seal labels, near-hand recall estimate or live latency measurement. The tutorial currently takes only pair. The optional local six-entry raised array has true for a lift, false for apparent contact and null for uncertainty. A lift alone leaves a hidden hole unknown. Keep visionVerified false and the coaching contract unchanged.
+
+To rescore saved private measurements run node tools/score-holes.mjs with five JSON paths in table order. Each file is an array of {i,r} records with zero-based sample index i and r containing baseline and candidate track results in order. For the old classifier, record lifted as the indices assigned in its final lifts loop. No images or learner identifiers are needed for scoring.
