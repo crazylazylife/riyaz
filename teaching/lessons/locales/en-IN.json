@@ -129,6 +129,8 @@
   "ui.privacy": "Video and sound stay on this device. Nothing is recorded.",
   "ui.loading": "Opening the camera…",
   "ui.noAccess": "The camera could not open. Compare yourself with the picture, then continue.",
+  "ui.roll": "Keep the flute near your lips. Turn the holes towards the camera and lift your fingers briefly. You can continue without scanning.",
+  "ui.rollSaved": "Six holes saved. Return to playing position.",
   "ui.watching": "Hold still. I am checking.",
   "ui.listening": "I am listening.",
   "ui.unsure": "I cannot confirm this from here. Compare with the picture, then continue.",

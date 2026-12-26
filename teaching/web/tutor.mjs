@@ -234,7 +234,13 @@ async function showCheck(step, mine) {
   // The mirror runs from the start. Judging waits until the guru has finished, so the learner can listen first.
   say(step).then(async heard => { if (!heard) await wait(step.text.length * 45); speaking = false; spokenAt = performance.now() })
   while (mine === turn) {
-    const now = performance.now(), values = camera.look({marks: !sound})
+    const now = performance.now(), values = camera.look({marks: !sound, check: speaking ? undefined : step.check})
+    if (values?.roll?.request || values?.roll?.saved) {
+      $('note').textContent = values.roll.saved ? ui.rollSaved : ui.roll
+      spokenAt = now
+      await wait(values.roll.saved ? 1800 : 100)
+      continue
+    }
     if (sound) $('checks').style.setProperty('--held', breaths.held)
     if (!speaking) {
       $('note').textContent = sound ? ui.listening : ui.watching

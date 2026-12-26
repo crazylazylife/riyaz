@@ -3,7 +3,7 @@
 import {hear} from './tone.mjs'
 import {posture} from './posture.mjs'
 
-let stream, audio, analyser, samples, video, tools, models, opening = 0
+let scan, stream, audio, analyser, samples, video, tools, models, opening = 0
 export const canvas = document.createElement('canvas')
 canvas.width = 960; canvas.height = 540; canvas.className = 'mirror'
 const view = canvas.getContext('2d')
@@ -30,6 +30,8 @@ export async function open({sight = true} = {}) {
   try { tools = await import('./vision/vision.mjs'); const loaded = await tools.load(); if (mine === opening) models = loaded } catch (e) { console.warn('Camera checks unavailable. Run setup.sh at the root.', e) }
 }
 export function close() {
+  scan = undefined
+  tools?.resetTracking?.(still)
   opening++
   stream?.getTracks().forEach(t => t.stop())
   audio?.close()
@@ -41,7 +43,7 @@ export function listen() {
   analyser.getFloatTimeDomainData(samples)
   return hear(samples, audio.sampleRate)
 }
-export function look({marks = true} = {}) {
+export function look({marks = true, check} = {}) {
   if (!video?.videoWidth) return null
   const h = Math.round(960 * video.videoHeight / video.videoWidth)
   for (const c of [canvas, still]) { c.width = 960; c.height = h }
@@ -50,7 +52,11 @@ export function look({marks = true} = {}) {
   if (!models) return null
   const seen = tools.analyse(still, models), face = models.face.detect(still).detections
   if (face.length === 1) seen.eyes = face[0].keypoints.slice(0, 2).map(p => [p.x * 960, p.y * h]).sort((a, b) => a[0] - b[0])
-  const pair = tools.track(tools.read(pixels), seen).pair, values = posture(seen, pair)
+  scan ??= tools.calibration()
+  const frame = tools.read(pixels), pose = tools.track(frame, seen, null, scan.layout)
+  const {pair} = pose, values = posture(seen, pair)
+  if (check === 'lips') values.lips = tools.placement(seen, pose, tools.lipPoints(still, models.lips, seen))
+  values.roll = scan.update(frame, seen, pose, performance.now(), check === 'fingers')
   if (marks) draw(pair, values)
   return values
 }
