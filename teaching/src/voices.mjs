@@ -1,9 +1,9 @@
 // Bulbul v4 Flash personas tagged for each language. The first is the default.
-// Aparna, Shruti and Roopa were chosen by ear on 25 Dec 2026. The other languages still need a listening check: npm run prepare-content audition
+// Aparna and Shruti were chosen by ear on 25 Dec 2026, and Arnab for Bengali on 27 Dec. The other languages still need a listening check: npm run prepare-content audition
 export const VOICES = {
   'en-IN': {language: 'English', script: 'Latin', label: 'English', voices: ['aparna_en_edtech', 'kalpit_en_edtech']},
   'hi-IN': {language: 'Hindi', script: 'Devanagari', label: 'हिन्दी', voices: ['shruti_hi_edtech', 'ratan_hi_documentary']},
-  'bn-IN': {language: 'Bengali', script: 'Bengali', label: 'বাংলা', voices: ['roopa_bn_conversational', 'arnab_bn_conversation']},
+  'bn-IN': {language: 'Bengali', script: 'Bengali', label: 'বাংলা', voices: ['arnab_bn_conversation', 'roopa_bn_conversational']},
   'ta-IN': {language: 'Tamil', script: 'Tamil', label: 'தமிழ்', voices: ['meenakshi_ta_narration', 'vijay_ta_narration']},
   'te-IN': {language: 'Telugu', script: 'Telugu', label: 'తెలుగు', voices: ['kavitha_te_narration', 'tarun_te_narration']},
   'kn-IN': {language: 'Kannada', script: 'Kannada', label: 'ಕನ್ನಡ', voices: ['chaitra_kn_narration', 'prajwal_kn_narration']},
@@ -13,8 +13,14 @@ export const VOICES = {
   'pa-IN': {language: 'Punjabi', script: 'Gurmukhi', label: 'ਪੰਜਾਬੀ', voices: ['harpreet_pa_narration', 'anand_pa_conversation']},
   'od-IN': {language: 'Odia', script: 'Oriya', label: 'ଓଡ଼ିଆ', voices: ['jyotirmayee_or_edtech', 'debasish_or_narration']}
 }
-// The same place in another language's list: the first voices are women's, the second men's.
-export const voiceLike = (locale, voice, from) => VOICES[locale].voices[Math.max(0, VOICES[from].voices.indexOf(voice))] || VOICES[locale].voices[0]
+// The voice for a reply in another language. A default voice leads to that language's default.
+// Any other choice keeps to a man's or a woman's voice. Women's voices come first, except in Bengali.
+const woman = locale => locale === 'bn-IN' ? 1 : 0
+export function voiceLike(locale, voice, from) {
+  const at = VOICES[from].voices.indexOf(voice)
+  if (at < 1) return VOICES[locale].voices[0]
+  return VOICES[locale].voices[at === woman(from) ? woman(locale) : 1 - woman(locale)]
+}
 export const pickVoice = (locale, wanted) =>
   VOICES[locale].voices.includes(wanted) ? wanted : VOICES[locale].voices[0]
 

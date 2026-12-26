@@ -1,5 +1,5 @@
 import {after, test} from 'node:test'
-import {pickVoice} from '../src/voices.mjs'
+import {pickVoice, voiceLike} from '../src/voices.mjs'
 import assert from 'node:assert/strict'
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -41,7 +41,11 @@ async function start({key = '', send, data = folder(), rewrite = true, ...option
 }
 
 test('the chosen guru voices are the defaults', () => {
-  assert.deepEqual(['en-IN', 'hi-IN', 'bn-IN'].map(l => pickVoice(l)), ['aparna_en_edtech', 'shruti_hi_edtech', 'roopa_bn_conversational'])
+  assert.deepEqual(['en-IN', 'hi-IN', 'bn-IN'].map(l => pickVoice(l)), ['aparna_en_edtech', 'shruti_hi_edtech', 'arnab_bn_conversation'])
+  assert.equal(voiceLike('bn-IN', 'aparna_en_edtech', 'en-IN'), 'arnab_bn_conversation')
+  assert.equal(voiceLike('bn-IN', 'kalpit_en_edtech', 'en-IN'), 'arnab_bn_conversation')
+  assert.equal(voiceLike('hi-IN', 'kalpit_en_edtech', 'en-IN'), 'ratan_hi_documentary')
+  assert.equal(voiceLike('en-IN', 'roopa_bn_conversational', 'bn-IN'), 'aparna_en_edtech')
 })
 
 test('without a key both fixtures get a valid prepared cue and nothing is spent', async () => {
