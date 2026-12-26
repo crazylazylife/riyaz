@@ -82,3 +82,28 @@ svg text{font:20px var(--plain);fill:currentColor}svg .line{stroke:var(--ink);st
   .border .primary{width:100%}#steps{gap:2px 16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Body lessons: the picture, and beside it the learner in a mirror */
+.skin{fill:#c98a5c}.cloth{fill:var(--leaf)}.lip,.lipfill{fill:#a34a3a}.inside{fill:#6b4423}.feature,.crease,.lead{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}.crease{stroke-width:2;opacity:.55}.lead{stroke-width:2}
+.stream{fill:none;stroke:var(--night);stroke-width:6;stroke-linecap:round}.flow{stroke-dasharray:14 12;animation:flow .7s linear infinite}@keyframes flow{to{stroke-dashoffset:-26}}
+svg text.number{fill:var(--white);font-weight:700}
+.mirror{display:block;transform:scaleX(-1);width:50%;object-fit:cover;border-left:3px solid var(--ink);background:var(--ink)}
+.seeing #scene>svg{width:50%;max-height:none;padding:0 clamp(6px,1.5vw,20px)}.seeing #say{font-size:clamp(20px,2.2vw,28px)}
+#checks{list-style:none;margin:0;padding:0;display:flex;border-top:3px solid var(--ink);background:var(--cloud)}
+#checks li{flex:1;display:flex;gap:9px;align-items:center;justify-content:center;padding:10px 8px;min-width:0;line-height:1.25}
+#checks li+li{border-left:3px solid var(--ink)}
+#checks li::before{content:"";flex:none;width:16px;height:16px;border:2px solid var(--ink);border-radius:50%}
+#checks .now{background:linear-gradient(to right,var(--marigold) calc(var(--held,0)*100%),var(--white) 0)}
+#checks .done::before{content:"✓";font:700 12px/12px var(--plain);text-align:center;color:var(--white);background:var(--ink)}
+@media(max-width:760px){.seeing #scene{flex-direction:column}.seeing #scene>svg,.mirror{width:100%}.mirror{border-left:0;border-top:3px solid var(--ink)}#checks{flex-direction:column}#checks li{justify-content:flex-start}#checks li+li{border-left:0;border-top:2px solid var(--ink)}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+
+#checks .skipped{opacity:.75}#checks .skipped::before{content:"–";font:700 13px/11px var(--plain);text-align:center}
+#ownSa+button{margin-left:8px}
+svg .note{font-weight:600;fill:var(--ink);stroke:var(--white);stroke-width:7;stroke-linejoin:round;paint-order:stroke}.halo{stroke:var(--white);stroke-width:7;stroke-linecap:round}.frame{fill:none;stroke:var(--ink);stroke-width:3}
+#scene svg svg{overflow:hidden}#scene{position:relative}
+.guru{position:relative;flex:1;min-width:0;min-height:360px;cursor:grab;touch-action:pan-y;user-select:none}.guru.turning{cursor:grabbing}
+.guru>*{position:absolute;inset:0;width:100%;height:100%}.guru>img{object-fit:contain}.pair .guru>img{object-fit:cover}.guru>img,.guru>canvas{transform:scaleX(-1)}.guru>svg{pointer-events:none}
+.pair{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px}.pair>*{flex:1 1 0;min-width:0;max-width:330px;aspect-ratio:1}.pair>.guru{min-height:0;border:3px solid var(--ink);overflow:hidden}
+.seeing #scene>.guru,.seeing #scene>.pair{flex:0 0 50%;width:50%}
+@media(max-width:760px){.guru{min-height:320px}#scene .guru svg text{font-size:16px}.seeing #scene>.guru,.seeing #scene>.pair{flex:none;width:100%}}

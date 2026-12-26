@@ -1,0 +1,105 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {CHECKS, Gate, crossing, handOnFlute, posture} from '../web/posture.mjs'
+import {Breaths, hear} from '../web/tone.mjs'
+
+const flute = [[400, 210], [80, 260]] // lips, far end
+const lineY = x => 210 + (400 - x) * 50 / 320
+// Fingers hang vertically across the flute. at = where the flute crosses, counted from the tip.
+function hand(x, {index = 1.5, middle = 1.5, ring = .4} = {}) {
+  const h = Array.from({length: 21}, () => [x, 300])
+  ;[[8, index], [12, middle], [16, ring]].forEach(([tip, at], f) => {
+    const fx = x - f * 22
+    for (let j = 0; j < 4; j++) h[tip - j] = [fx, lineY(fx) + (j - at) * 28]
+  })
+  return h
+}
+const good = {mouth: [400, 215], size: 140, eyes: [[370, 140], [430, 141]], hands: [hand(330), hand(230)]}
+const all = v => [v.near, v.far]
+
+test('the flute crossing is measured in finger joints from the tip', () => {
+  const h = hand(300, {index: 1.5})
+  assert.ok(Math.abs(crossing([8, 7, 6, 5].map(j => h[j]), flute) - 1.5) < .01)
+  assert.equal(crossing([[0, 0], [0, 1], [0, 2], [0, 3]], flute), null)
+})
+test('a good hold passes every item, on either side', () => {
+  const v = posture(good, flute)
+  for (const item of Object.values(CHECKS).flat()) assert.equal(v[item], true, item)
+  const flip = ([x, y]) => [800 - x, y]
+  const w = posture({...good, mouth: flip(good.mouth), eyes: good.eyes.map(flip).reverse(), hands: good.hands.map(h => h.map(flip))}, flute.map(flip))
+  for (const item of Object.values(CHECKS).flat()) assert.equal(w[item], true, item)
+})
+test('each fault gets its own correction', () => {
+  assert.equal(handOnFlute(hand(330, {index: .2, middle: .2}), flute).verdict, 'tips')
+  assert.equal(handOnFlute(hand(330, {index: 2.8}), flute).verdict, 'deep')
+  assert.equal(handOnFlute(hand(330, {ring: 1.8}), flute).verdict, 'ring')
+  assert.equal(handOnFlute(hand(230, {ring: 1.8}), flute, 'far').verdict, true)
+  assert.deepEqual(all(posture({...good, hands: [hand(230), hand(330, {index: .2})]}, flute)), ['tips', true])
+  assert.equal(posture(good, [[400, 210], [160, 420]]).level, 'raise')
+  assert.equal(posture(good, [[400, 210], [80, 90]]).level, 'lower')
+  assert.equal(posture({...good, eyes: [[370, 140], [430, 170]]}, flute).head, 'head')
+  assert.equal(posture({...good, mouth: [400, 250]}, flute).lips, 'lipsDown')
+  assert.equal(posture({...good, mouth: [400, 190]}, flute).lips, 'lipsUp')
+})
+test('what cannot be seen is unknown, never right or wrong', () => {
+  const v = posture({hands: []}, null)
+  for (const item of Object.values(CHECKS).flat()) assert.equal(v[item], null, item)
+  const near = posture({...good, hands: [hand(300)]}, flute), far = posture({...good, hands: [hand(200)]}, flute)
+  assert.deepEqual([near.nearSeen, near.farSeen, ...all(near)], [true, null, true, null])
+  assert.deepEqual([far.nearSeen, far.farSeen, ...all(far)], [null, true, null, true])
+})
+test('the gate needs steady evidence, tolerates lost frames and names the main fault', () => {
+  const g = new Gate(['a'])
+  for (let t = 0; t < 1000; t += 120) assert.equal(g.push(t, {a: true}), false)
+  assert.equal(g.advice(1000), null)
+  const flicker = new Gate(['a'])
+  let t = 0
+  for (; t < 5000; t += 120) flicker.push(t, {a: t % 360 ? true : null})
+  assert.equal(flicker.finished, true)
+  const wrong = new Gate(['a', 'b'])
+  for (t = 0; t < 5000; t += 120) wrong.push(t, {a: 'tips', b: true})
+  assert.equal(wrong.finished, false)
+  assert.deepEqual(wrong.advice(t), {item: 'a', key: 'tips', unseen: false})
+  const unclear = new Gate(['a'])
+  for (t = 0; t < 5000; t += 100) unclear.push(t, {a: t % 200 ? 'tips' : true})
+  assert.equal(unclear.finished, false)
+  assert.equal(unclear.advice(t), null)
+  const blind = new Gate(['near'])
+  for (t = 0; t < 5000; t += 120) blind.push(t, {near: null, face: true})
+  assert.equal(blind.finished, false)
+  assert.deepEqual(blind.advice(t), {item: 'near', key: 'flute', unseen: true})
+})
+test('only the far hand may be left unchecked, and it is never counted as right', () => {
+  const g = new Gate(['near', 'far'])
+  assert.equal(g.skip('near'), false)
+  for (let t = 0; t < 3000; t += 120) g.push(t, {near: true, far: null})
+  assert.equal(g.finished, false)
+  assert.equal(g.skip('far'), true)
+  assert.equal(g.finished, true)
+  assert.equal(g.done.has('far'), false)
+})
+const wave = (hz, level = .2) => Float32Array.from({length: 4096}, (_, i) => level * Math.sin(2 * Math.PI * hz * i / 48000))
+const noise = level => { let s = 7; return Float32Array.from({length: 4096}, () => ((s = s * 16807 % 2147483647) / 2147483647 - .5) * level) }
+test('silence, hiss and tone are told apart', () => {
+  assert.equal(hear(new Float32Array(4096), 48000).kind, 'silence')
+  assert.equal(hear(noise(.2), 48000).kind, 'air')
+  for (const hz of [330, 523.25, 740, 1046.5]) {
+    const h = hear(wave(hz), 48000)
+    assert.equal(h.kind, 'tone')
+    assert.ok(Math.abs(1200 * Math.log2(h.hz / hz)) < 12, `${hz} ${h.hz}`)
+  }
+})
+test('only separate, long, steady flute tones count as breaths', () => {
+  const run = (b, from, to, sound) => { for (let t = from; t < to; t += 60) b.push(t, sound(t)); return b }
+  const tone = hz => () => ({kind: 'tone', hz}), quiet = () => ({kind: 'silence', hz: null}), hiss = () => ({kind: 'air', hz: null})
+  const b = new Breaths({count: 2, saHz: 523})
+  run(b, 0, 5000, tone(740)); assert.equal(b.done, 1)
+  run(b, 5000, 5600, quiet); run(b, 5600, 7000, tone(740)); assert.equal(b.finished, true)
+  assert.equal(run(new Breaths({saHz: 523}), 0, 4000, tone(180)).done, 0)
+  const wobble = run(new Breaths({saHz: 523}), 0, 4000, t => ({kind: 'tone', hz: t % 600 < 300 ? 740 : 830}))
+  assert.equal(wobble.done, 0); assert.equal(wobble.advice(4000).key, 'unsteady')
+  assert.equal(run(new Breaths({saHz: 523}), 0, 4000, hiss).advice(4000).key, 'air')
+  assert.equal(run(new Breaths({saHz: 523}), 0, 4000, quiet).advice(4000).key, 'silence')
+  const over = run(new Breaths({saHz: 523}), 0, 4000, tone(1480))
+  assert.equal(over.done, 0); assert.equal(over.advice(4000).key, 'hard')
+})
