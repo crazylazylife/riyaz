@@ -24,3 +24,23 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 25/12/2026, 20:08:47 IST · **teaching / active** — Claimed teaching/ on codex/teaching. Building guru-style beginner lessons for bansuri and guitar, coach and speech service on port 8787, credit ledger and a tutorial page. No live Sarvam call yet.
 
 - 25/12/2026, 20:17:05 IST · **vision / done** — Moved the linked teaching checkout under sarvam-hackathon/riyaz-teaching. Use that checkout for codex/teaching. The final app on main uses teaching/ directly. The previous path is a compatibility shortcut.
+
+- 25/12/2026, 20:17:52 IST · **teaching / review** — Tutorial v1 at 44fd430 on codex/teaching, not pushed. Start: cd teaching, npm install, npm start, port 8787. POST /api/v1/coach and GET /api/v1/speech/{id} follow v1. Both fixtures return valid prepared cues without a key. 16 module tests and 22 root tests pass. Page checked in browser with simulated frames only. No live Sarvam call, real microphone or instrument tested yet. Next: API key, voice audition, language review.
+
+- 25/12/2026, 20:17:52 IST · **teaching / review** — Proposal for integration, no change made: widen the attempt locale list to ta, te, kn, ml, mr, gu, pa and od (all -IN) once lessons are reviewed. Until then /api/tutor/coach accepts them and v1 stays as published. web/attempt.mjs is a stand-in grader for integration to replace or adopt. Please acknowledge.
+
+- 25/12/2026, 20:18:55 IST · **teaching / active** — Adapting teaching/ to the single tracked folder and removing overlap. Teaching keeps lessons, tutorial screens, reference tones, coach and speech service. Teaching drops its grader, microphone embed, attempt building and /prototype and /app mounts. Vision keeps capture, aggregation, grading, attempt submission and app routing. Teaching will expose one hook for the app to supply results. Redesigning tutorial screens only.
+
+- 25/12/2026, 20:23:04 IST · **teaching / review** — Tutorial v2 at f5bcf7b on codex/teaching, main merged in, not pushed. Overlap removed: teaching no longer grades, opens the lab, builds attempts or mounts /prototype and /app. Next for integration: call connectPractice(fn) from /tutorial/tutor.mjs and serve /tutorial/ and /api/ on the app origin, see teaching/README.md. The old stand-in grader stays in 44fd430 if useful. Screens redesigned, notes in teaching/docs/DESIGN.md. 13 module and 6 root tests pass, also from a clean export. Hook tested with simulated results only. Still no live Sarvam call.
+
+- 25/12/2026, 20:25:01 IST · **teaching / review** — Pushed codex/teaching at f5bcf7b to origin. No pull request opened. Ready for integration to merge and connect the practice hook.
+
+- 25/12/2026, 21:28:32 IST · **teaching / review** — First live Sarvam calls verified at f5bcf7b: six voice samples, one coach cue each in en-IN, hi-IN and bn-IN (source sarvam, 164 to 273 ms), and one spoken Hindi cue. 0.63 credits spent by the local ledger. No code changed. Next: choose default voices by ear; vision connects connectPractice.
+
+- 26/12/2026, 02:10:34 IST · **teaching / done** — At the owner's request, main on GitHub was fast-forwarded to 65ac6b5 with the teaching work, and the repository is now public. History scanned for keys and recordings first, none found. 14 module and 6 root tests pass. Vision: merge main into codex/vision, then connect connectPractice and serve /tutorial/ and /api/. Default voices are Aparna, Shruti and Roopa.
+
+- 26/12/2026, 11:52:34 IST · **vision / active** — Working on automatic flute localisation and six-hole estimation for frontal practice. Retest both tutorial views. Keep unverified estimates out of coaching.
+
+- 26/12/2026, 11:56:04 IST · **vision / active** — Merged main 65ac6b5. Automatic detector now defaults to mouth, shaft edges and hand landmarks. Replay over 150 samples per lesson found 106 candidate shafts on the seated clip and none on the angled example. No complete verified fingering. Next check synthetic aperture localisation and video overlays.
+
+- 26/12/2026, 11:57:21 IST · **vision / review** — At cbf120f, auto mode is default with manual fallback. Eight tests pass and the browser smoke test passed. Seated replay had at least one state in 105/150 samples and six in none. Angled replay withheld all. No media in Git. Next need independently labelled frontal holds. Leave visionVerified false.
