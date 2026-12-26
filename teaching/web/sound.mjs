@@ -5,10 +5,24 @@ export const unlock = context
 let voice = null, notes = []
 export const isSpeaking = () => !!voice && !voice.paused
 export const isPlaying = () => notes.length > 0
-let master
-const bus = c => { if (!master) { master = c.createGain(); master.connect(c.destination) } return master }
+let sounding = null
+export const playingHz = () => isPlaying() ? sounding : null
+let master, meter, wave
+const bus = c => {
+  if (!master) {
+    master = c.createGain(); meter = c.createAnalyser(); meter.fftSize = 4096; wave = new Float32Array(4096)
+    master.connect(meter).connect(c.destination)
+  }
+  return master
+}
+// How loud the guru is right now, voice and notes together. Whatever the microphone hears of this is not the learner.
+export function level() {
+  if (!meter || !(isSpeaking() || isPlaying())) return 0
+  meter.getFloatTimeDomainData(wave)
+  return Math.sqrt(wave.reduce((s, v) => s + v * v, 0) / wave.length)
+}
 // Someone is talking: the voice stops where it is and notes go quiet, until we know whether it was meant for the guru.
-export function lower() { voice?.pause(); if (master) master.gain.setTargetAtTime(.12, ctx.currentTime, .03) }
+export function lower(to = .12) { voice?.pause(); if (master) master.gain.setTargetAtTime(to, ctx.currentTime, .03) }
 export function raise() { if (voice?.paused) voice.play().catch(() => {}); if (master) master.gain.setTargetAtTime(1, ctx.currentTime, .03) }
 
 export function hush() {
@@ -21,9 +35,10 @@ export function speak(url) {
   hush()
   if (!url) return Promise.resolve(false)
   return new Promise(resolve => {
-    const a = new Audio(url)
-    a.done = () => resolve(true)
-    a.onended = () => { if (voice === a) voice = null; resolve(true) }
+    const a = new Audio(url), c = context(), source = c.createMediaElementSource(a)
+    source.connect(bus(c))
+    a.done = () => { source.disconnect(); resolve(true) }
+    a.onended = () => { if (voice === a) voice = null; a.done() }
     a.onerror = () => { if (voice === a) voice = null; resolve(false) }
     voice = a
     a.play().catch(e => { if (e.name !== 'AbortError') resolve(false) }) // paused while someone talks is not a failure
@@ -63,13 +78,14 @@ function pluck(c, hz, at, seconds) {
 }
 export function playNotes(instrument, sequence, onNote = () => {}) {
   hush()
+  sounding = sequence[0].hz
   const c = context(), make = instrument === 'guitar' ? pluck : flute
   let at = c.currentTime + 0.05
   const mine = sequence.map(({hz, seconds}, i) => {
     make(c, hz, at, seconds)
     const wait = (at - c.currentTime) * 1000
     at += seconds + 0.06
-    return setTimeout(() => onNote(i), wait)
+    return setTimeout(() => { sounding = hz; onNote(i) }, wait)
   })
   const batch = notes
   return new Promise(resolve => {

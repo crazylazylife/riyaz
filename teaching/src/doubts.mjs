@@ -25,7 +25,7 @@ export function checkAnswer(reply, locale) {
 // What the guru can do when spoken to. The page carries it out, so the guru never only says that it will.
 const ACTIONS = {
   answer: 'a question or a worry. Put the reply in answer.',
-  play_note: 'they want to hear the note, sound or example, or hear it again, or ask how it should sound. Any request to play something means this. If they name one of the notes, put it in note.',
+  play_note: 'they want to hear the note, sound or example, or hear it again, or ask how it should sound. Any request to play something means this, also a song, because this lesson has only its own notes. If they name one of the notes, put it in note.',
   play_slowly: 'they say it was too fast, or ask for slower or longer. Only asking again is play_note.',
   repeat: 'they want your spoken words again, because they did not hear or understand them. Not for playing.',
   next_step: 'they want to go on, skip this, or say they have done it.',
@@ -58,23 +58,30 @@ const PLAIN = [
   ['repeat', /^(can you |please )?(repeat that|say that again|repeat)( please)?$|^(फिर से कहिए|दोबारा कहिए)$|^(আবার বলুন)$/iu],
   ['pause', /^(pause|wait|stop|hold on|one minute|wait a minute)( please)?$|^(रुकिए|रुको)$|^(থামুন|দাঁড়ান)$/iu]
 ]
-export const plainRequest = (text, able) => { const t = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim(); return PLAIN.find(([a, r]) => able.includes(a) && r.test(t))?.[0] || null }
+const PLAY = /\b(can|could|will|would) you (please )?play\b/ // always the note: these lessons have nothing else to play. Named notes and speed go to the model.
+const OPEN = /\bopen\b.{0,12}\bcamera\b|कैमरा.{0,12}(खोल|चालू)|ক্যামেরা.{0,12}(খোল|খুল|চালু)/iu
+export const plainRequest = (text, able) => { const t = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim(); return PLAIN.find(([a, r]) => able.includes(a) && r.test(t))?.[0] || (able.includes('play_note') && PLAY.test(t) && !/slow|fast|long|\b(sa|re|ga|e|f|g)\b/.test(t) ? 'play_note' : null) }
+
+export const isFragment = (text, line) => { const said = words(text), of = new Set(words(line)); return said.length > 0 && said.filter(w => of.has(w)).length >= said.length * .6 }
 
 // Neither the sound nor the words are stored or logged.
 export class Doubts {
   constructor({sarvam, speech}) { Object.assign(this, {sarvam, speech, recent: []}) }
   ready() { return this.sarvam.ready(1) }
   // called: the learner pressed the button, so what follows is certainly meant for the guru.
-  async ask(clip, {lessonId, step, locale, voice, doing, called = false}) {
+  async ask(clip, {lessonId, step, locale, voice, doing, called = false, own = false}) {
     const lesson = LESSONS.find(l => l.id === lessonId), t = content(locale), line = ([, key]) => t[key.includes('.') ? key : lessonId + '.' + key]
     const question = await this.sarvam.transcribe(clip, clipSeconds(clip)), ignore = {action: 'ignore', question: ''}
     if (!question || isSinging(question)) return ignore
     const lines = lesson.steps.map(line), checks = lesson.checks ? Object.values(checkLines(locale)) : []
     if (isEcho(question, [...lines, ...checks, ...this.recent])) return {...ignore, echo: true}
+    // own: the sound stopped the moment the guru did. A few words from the line being spoken are then the guru's, not the learner's.
+    if (own && isFragment(question, lines[step])) return {...ignore, echo: true}
     const {language, script} = VOICES[locale], able = actionsFor(lesson, step), notes = [...new Set(lesson.notes)], plain = plainRequest(question, able)
+    if (lesson.steps[step][3] === 'camera' && OPEN.test(question)) return {action: 'next_step', question, note: null} // the page opens it
     if (plain === 'check_again') return {action: plain, question, part: null}
     if (plain) return {action: plain, question, note: null}
-    const reply = await this.sarvam.chat([{role: 'system', content: `You are a warm, patient Indian music guru. An adult is in one of their very first ${lesson.instrument} lessons with you. Their hands are on the instrument, so the microphone is always open. You are given one thing that was just said in the room, turned into text. The text is sometimes misheard: only when the words make no sense as they stand, take the request about this lesson that they sound like. For example, "play the sounder gain" is play the sound again. A sentence that makes sense means what it says.
+    const reply = await this.sarvam.chat([{role: 'system', content: `You are a warm, patient Indian music guru. An adult is in one of their very first ${lesson.instrument} lessons with you. Their hands are on the instrument, so the microphone is always open. You are given one thing that was just said in the room, turned into text. The text is sometimes misheard: only when the words make no sense as they stand, take the request about this lesson that they sound like. For example, "play the sounder gain" is play the sound again. A sentence that makes sense means what it says. It may begin with a few words of your own line, which the microphone caught: leave those out.
 First decide whether it was meant for you. forGuru is true for anything a learner would say to their teacher in this lesson: a question, a request, a doubt, a difficulty, or being ready. forGuru is false for talk with someone else in the room, a phone call, television, muttering, counting, or a fragment without clear meaning. A single word such as again, next, stop or ready is a request to you. When it could be about this lesson, prefer true. Greetings, plans, meals, work, family and things around the house are for someone else, so forGuru is false even when they are full sentences or requests, such as closing a door, bringing something or sending a file. A joke, a trick or an unrelated question put to you is forGuru true with action answer.
 Then choose one action:
 ${able.map(a => `- ${a}: ${ACTIONS[a]}`).join('\n')}

@@ -21,27 +21,71 @@ const pitches = seen => seen.map(s => 1200 * Math.log2(s.hz)).sort((a, b) => a -
 // p is how sure the voice model is that this moment is speech. It is sometimes fooled by long low flute notes, humming and drones,
 // so a sound that stays on one pitch, or sits up in the flute's range, does not count as talking.
 export class Talk {
-  constructor({maxHz = 340} = {}) { Object.assign(this, {maxHz, seen: []}) }
-  // guru: the guru is speaking, and some of that may leak back into the microphone, so more is needed.
-  push(timeMs, {p, rms, hz}, guru = false) {
-    this.seen.push({timeMs, p, rms, hz})
-    while (timeMs - this.seen[0].timeMs > (guru ? 560 : 380)) this.seen.shift()
-    const sure = this.seen.filter(s => s.p > (guru ? .8 : .6) && s.rms > (guru ? .015 : .005))
-    if (sure.length < (guru ? 14 : 9)) return false
+  constructor({maxHz = 340} = {}) { Object.assign(this, {maxHz, seen: [], loud: [], ratios: [], past: [], floor: 0, last: 0}) }
+  // guru: how loud the guru is at this moment, 0 when silent. leak: how much of that reaches the microphone, from
+  // none with headphones to a lot with loudspeakers. Every second and a half of the guru's speech measures it again. The lowest of the last
+  // few counts, because the learner may have been talking in one of them. Until the first is done, only silence can be interrupted.
+  push(timeMs, {p, rms, hz}, guru = 0) {
+    this.loud.push({timeMs, guru})
+    while (timeMs - this.loud[0].timeMs > 350) this.loud.shift() // sound takes a moment to come back
+    const out = Math.max(...this.loud.map(l => l.guru))
+    this.seen.push({timeMs, p, rms, hz, out})
+    if (guru > .02 && p > .5) {
+      this.ratios.push(rms / out)
+      if (this.ratios.length >= 45) { this.past = [...this.past, this.ratios.sort((a, b) => a - b)[40]].slice(-4); this.ratios = []; this.floor *= .8 }
+    }
+    while (timeMs - this.seen[0].timeMs > (out ? 640 : 380)) this.seen.shift()
+    if (out && !this.past.length) return false
+    const sure = this.seen.filter(s => s.p > .6 && s.rms > Math.max(.005, 1.15 * this.leak * s.out))
+    // Nine in ten moments of echo stay below the leak, so seven louder ones in 0.6 s are somebody else.
+    if (sure.length < (out ? 7 : 9)) return false
     const sung = sure.filter(s => s.hz), low = sung.filter(s => s.hz < this.maxHz)
     if (sung.length - low.length > sure.length / 2) return false
-    if (low.length < sure.length * .7) return true // consonants and breath between the pitches: words
     const pitch = pitches(low), at = q => pitch[Math.floor(q * (pitch.length - 1))]
-    return at(.9) - at(.1) > 50
+    if (low.length >= sure.length * .7 && at(.9) - at(.1) <= 50) return false // one held pitch. Otherwise consonants and breath between the pitches: words
+    this.last = Math.max(...sure.map(s => s.out ? s.rms / s.out : 0))
+    return true
   }
+  get leak() { return Math.max(this.floor, this.past.length ? Math.min(...this.past) : 0) }
+  learn() { this.floor = Math.min(2, Math.max(this.floor, this.last)) } // the guru turned out to have interrupted itself
   clear() { this.seen = [] }
+}
+// Is the learner already playing while the guru talks or plays? Looks for one held pitch in the unprocessed microphone.
+// The guru's own note is on the same pitch, so there it must also be clearly louder than the note alone has ever been.
+export class Over {
+  constructor({low, high, spanMs = 350} = {}) { Object.assign(this, {low, high, spanMs, seen: [], loud: [], own: null, rest: 0, missed: 0}) }
+  push(timeMs, {hz, rms}, {out, note = null}) {
+    // While the guru's own note swells or fades, and its echo lags behind, nothing can be compared.
+    this.loud.push({timeMs, out})
+    while (timeMs - this.loud[0].timeMs > 300) this.loud.shift()
+    const top = Math.max(...this.loud.map(l => l.out))
+    if (note && this.loud.some(l => l.out < top * .8)) { this.seen = []; return null }
+    const fits = hz >= this.low && hz <= this.high, near = fits && this.seen.length && Math.abs(1200 * Math.log2(hz / this.seen[0].hz)) < 45
+    if (!near && this.seen.length && ++this.missed <= 2) return null // the guru's words cover the note for a moment
+    if (!near) this.seen = []
+    this.missed = 0
+    if (!fits) return null
+    this.seen.push({timeMs, hz, share: out ? rms / out : Infinity, rms})
+    while (timeMs - this.seen[0].timeMs > this.spanMs * 1.6) this.seen.shift()
+    if (this.seen.length < 4 || timeMs - this.seen[0].timeMs < this.spanMs) return null
+    const share = this.seen.map(s => s.share).sort((a, b) => a - b)[this.seen.length >> 1]
+    if (note && Math.abs(1200 * Math.log2(hz / note)) < 60) {
+      const own = this.own
+      this.own = Math.min(own ?? share, share)
+      if (own === null || share < own * 1.6) return null
+    }
+    return timeMs < this.rest ? null : {hz, rms: this.seen.at(-1).rms, share}
+  }
+  // The guru went quiet and the note went with it, so it was the guru's own.
+  wrong(timeMs, {share}, note) { if (note) this.own = share; this.rest = timeMs + 2500; this.seen = [] }
+  clear() { this.seen = []; this.loud = [] }
 }
 // Has the learner finished speaking?
 export class Question {
-  constructor({quietMs = 900, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, from: null, last: null}) }
+  constructor({quietMs = 900, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, from: null, last: null, after: 0}) }
   push(timeMs, {p}) {
     this.from ??= timeMs; this.last ??= timeMs
-    if (p > .5) { this.started = true; this.last = timeMs }
+    if (p > .5) { this.started = true; this.last = timeMs; if (timeMs - this.from > 300) this.after++ } // after: speech that went on once the guru was quiet
     if (!this.started) return timeMs - this.from > this.waitMs ? 'nothing' : null
     return timeMs - this.last > this.quietMs || timeMs - this.from > this.maxMs ? 'done' : null
   }

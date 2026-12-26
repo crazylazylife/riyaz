@@ -71,7 +71,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam}, {perMinut
       if (!clipSeconds(clip)) throw new HttpError(400, 'Send up to 20 seconds of 16 kHz mono WAV')
       limitRate()
       if (!doubts.ready()) throw new HttpError(503, 'Doubts are unavailable')
-      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1'})) } catch (e) { console.warn('doubt: ' + e.message); throw new HttpError(503, 'Doubts are unavailable') }
+      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1'})) } catch (e) { console.warn('doubt: ' + e.message); throw new HttpError(503, 'Doubts are unavailable') }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Use GET')
     if (url.pathname.startsWith('/api/v1/speech/')) {

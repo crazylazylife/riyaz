@@ -43,7 +43,7 @@ export function close() {
 export function listen() {
   if (!analyser) return {kind: 'silence', hz: null}
   analyser.getFloatTimeDomainData(samples)
-  return hear(samples, audio.sampleRate)
+  return {...hear(samples, audio.sampleRate), rms: Math.sqrt(samples.reduce((s, v) => s + v * v, 0) / samples.length)}
 }
 // holes: the note's pattern, drawn over the flute. direction(values) picks what to show: {key, hole, text, good}.
 // calibrate: may ask for the short six-hole scan when tracking stays unsure. A saved scan serves every later note while the camera is open.

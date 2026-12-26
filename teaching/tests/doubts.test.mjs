@@ -5,11 +5,11 @@ import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHandler} from '../server.mjs'
-import {plainRequest, actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
+import {isFragment, plainRequest, actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
 import {LESSONS} from '../lessons/index.mjs'
 import {services} from '../src/setup.mjs'
 import {Steady} from '../web/posture.mjs'
-import {Question, Talk, voice, wav} from '../web/talk.mjs'
+import {Over, Question, Talk, voice, wav} from '../web/talk.mjs'
 
 const good = {face: true, flute: true, level: true, head: true, tilt: 20, below: -.1}
 const hold = (s, from, to, make) => { for (let t = from; t < to; t += 120) s.push(t, make(t)); return s }
@@ -150,8 +150,38 @@ test('the guru never just promises to play', async () => {
 })
 test('everyday requests need no model, and anything longer still goes to it', async () => {
   const able = actionsFor(LESSONS.find(l => l.id === 'bansuri-sa-01'), 4)
-  for (const [said, action] of [['Play that again, please.', 'play_note'], ['Next!', 'next_step'], ['Check my stance again', 'check_again'], ['एक बार फिर से बजाइए।', 'play_note'], ['আগের পাঠ', 'previous_lesson'], ['Hold on', 'pause']]) assert.equal(plainRequest(said, able), action, said)
-  for (const said of ['Play Re again', 'What comes next?', 'Wait for me at the station', 'Stop it, Rahul']) assert.equal(plainRequest(said, able), null, said)
+  for (const [said, action] of [['Play that again, please.', 'play_note'], ['Next!', 'next_step'], ['Check my stance again', 'check_again'], ['एक बार फिर से बजाइए।', 'play_note'], ['আগের পাঠ', 'previous_lesson'], ['Hold on', 'pause'], ['Every other note. Can you play the song, A Guy?', 'play_note']]) assert.equal(plainRequest(said, able), action, said)
+  for (const said of ['Play Re again', 'Can you play it slower?', 'Can you play Re?', 'What comes next?', 'Wait for me at the station', 'Stop it, Rahul']) assert.equal(plainRequest(said, able), null, said)
   const s = await start({question: 'Next step please'})
   assert.equal((await (await s.ask(clip(1))).json()).action, 'next_step'); assert.equal(s.calls.length, 1)
+})
+
+test('the guru learns its own echo, and a learner louder than it still gets through', () => {
+  const run = (talk, seconds, learner, leak = .15) => { // 16 kHz blocks: the guru talks all the time, the learner in between
+    let hits = 0
+    for (let b = 0; b < seconds * 31; b++, run.t = (run.t || 0) + 32) {
+      const guru = .12 * (1 + .5 * Math.sin(b)), own = learner ? .05 : 0
+      if (talk.push(run.t, {p: .95, rms: Math.hypot(guru * leak, own), hz: b % 3 ? 150 + 60 * Math.sin(b / 3) : null}, guru)) { hits++; talk.clear() }
+    }
+    return hits
+  }
+  const t = new Talk()
+  assert.equal(run(t, 12, false), 0, 'never interrupts itself')
+  assert.ok(run(t, .6, true) > 0, 'the learner is heard within 0.6 s')
+  const phones = new Talk(); run(phones, 2, false, 0)
+  assert.ok(run(phones, .6, true, 0) > 0)
+})
+test('a note over the guru is noticed, and the guru alone is not', () => {
+  const o = new Over({low: 480, high: 1100})
+  let t = 0
+  const play = (ms, rms, out, note, hz = 523) => { let hit = null; for (let i = 0; i < ms; i += 60) { t += 60; hit = o.push(t, {hz, rms: typeof rms === 'function' ? rms(i) : rms}, {out: typeof out === 'function' ? out(i) : out, note}) || hit } return hit }
+  assert.equal(play(1800, .06, i => i < 100 ? .05 : i > 1600 ? .03 : .2, 523), null, 'its own note, with swell and fade')
+  assert.equal(play(1800, .06, .2, 523), null)
+  assert.ok(play(1200, .15, .2, 523), 'the learner joins in')
+  o.clear(); assert.ok(play(600, .1, .1, null), 'a held note while the guru speaks')
+  o.clear(); let n = 0; assert.equal(play(1500, .1, .1, null, 200), null, 'the voice of the guru')
+})
+test('a fragment of the line being spoken is the guru, other words are not', async () => {
+  assert.equal(isFragment('Close the.', 'Close the three holes nearest your mouth.'), true)
+  for (const said of ['Stop', 'Can you play the sound again', 'Previous lesson']) assert.equal(isFragment(said, 'Close the three holes nearest your mouth.'), false, said)
 })

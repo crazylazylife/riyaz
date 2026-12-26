@@ -10,6 +10,9 @@ const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
 const BEFORE = 1300 // ms kept from before speech was noticed, so that the first words are not lost
 let stream, ctx, blocks = [], talk, taking, opening = 0, live = false, model
 export const isOpen = () => live
+let wentOn = true
+export const keptTalking = () => wentOn // did the last clip go on after the guru fell silent?
+export const ownVoice = () => talk?.learn()
 
 async function silero() {
   const ort = await import('./ort/ort.wasm.min.mjs')
@@ -17,29 +20,33 @@ async function silero() {
   ort.env.wasm.numThreads = 1
   return {ort, session: await ort.InferenceSession.create(new URL('./ear/silero_vad_v5.onnx', import.meta.url).href), sr: new ort.Tensor('int64', BigInt64Array.of(16000n))}
 }
-export async function open({maxHz, onTalk = () => {}, guru = () => false}) {
+export async function open({maxHz, onTalk = () => {}, guru = () => 0}) {
   close()
   const mine = ++opening
   model ??= silero().catch(e => { console.warn('Voice detector unavailable, using pitch only.', e); return null })
   const media = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: false}})
   const ear = await model
   if (mine !== opening) return media.getTracks().forEach(t => t.stop())
-  stream = media; ctx = new AudioContext({sampleRate: RATE}); talk = new Talk({maxHz})
+  stream = media; ctx = new AudioContext({sampleRate: RATE}); talk ??= new Talk(); talk.maxHz = maxHz ?? talk.maxHz; talk.clear() // it keeps what it knows about this room
   const url = URL.createObjectURL(new Blob([TAP], {type: 'text/javascript'}))
   try { await ctx.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
   if (mine !== opening) return
   const tap = new AudioWorkletNode(ctx, 'tap', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'})
-  let state = ear && new ear.ort.Tensor('float32', new Float32Array(256), [2, 1, 128]), queue = Promise.resolve()
+  const from = performance.now()
+  let count = 0, skew = 0, state = ear && new ear.ort.Tensor('float32', new Float32Array(256), [2, 1, 128]), queue = Promise.resolve()
   tap.port.onmessage = ({data}) => {
-    const now = performance.now()
+    // Times come from the sound itself: camera work can hold messages up and deliver them in a bunch.
+    const heardAt = from + ++count * BLOCK / RATE * 1000, late = performance.now() - heardAt
+    skew = count === 1 ? late : Math.min(skew + .05, late)
+    const now = heardAt + skew, out = guru()
     queue = queue.then(async () => {
       if (mine !== opening) return
       const heard = voice(data, RATE)
       if (ear) {
-        const out = await ear.session.run({input: new ear.ort.Tensor('float32', data, [1, BLOCK]), state, sr: ear.sr})
-        state = out.stateN; heard.p = out.output.data[0]
+        const result = await ear.session.run({input: new ear.ort.Tensor('float32', data, [1, BLOCK]), state, sr: ear.sr})
+        state = result.stateN; heard.p = result.output.data[0]
       } else heard.p = heard.hz && heard.rms > .008 ? .9 : 0
-      if (mine === opening) hear(now, data, heard, onTalk, guru)
+      if (mine === opening) hear(now, data, heard, onTalk, out)
     }).catch(e => console.warn('Listening stopped for one moment.', e))
   }
   ctx.createMediaStreamSource(media).connect(tap)
@@ -50,7 +57,10 @@ function hear(now, data, heard, onTalk, guru) {
   blocks.push({now, data})
   if (taking) { const end = taking.question.push(now, heard); if (end) finish(end) } else {
     while (now - blocks[0].now > BEFORE) blocks.shift()
-    if (talk.push(now, heard, guru())) { talk.clear(); onTalk() }
+    if (talk.push(now, heard, guru)) {
+      if (guru) blocks = blocks.filter(b => now - b.now < 800) // before that it was mostly the guru
+      talk.clear(); onTalk()
+    }
   }
 }
 export function close() {
@@ -67,7 +77,8 @@ export function take({started = false} = {}) {
 }
 export function cancel() { const t = taking; taking = null; blocks = []; t?.resolve(null) }
 function finish(end) {
-  const {resolve} = taking, mine = blocks
+  const {resolve, question} = taking, mine = blocks
+  wentOn = question.after >= 4
   taking = null; blocks = []; talk.clear()
   if (end === 'nothing') return resolve(null)
   const all = new Float32Array(mine.length * BLOCK)
