@@ -54,12 +54,12 @@ export function locate(frame,{mouth,size,hands}){
   return pose
 }
 
-export function automatic(frame,obs){
+export function automatic(frame,obs,positions=layout){
   const pose=locate(frame,obs)
   if(!pose)return {reason:'Looking for a flute near the lips. Face the camera with both hands in view.'}
   const {pair:[a,b],r}=pose
   const length=dist(a,b)
-  const holes=layout.map(t=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])-r*.61])
+  const holes=positions.map(t=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])-r*.61])
   if(length<130)return {reason:'Move closer to the camera.'}
   // Snap to dark round apertures only if brighter bamboo surrounds them.
   const {g,width:w}=frame

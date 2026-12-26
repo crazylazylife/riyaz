@@ -18,9 +18,9 @@ export function analyse(canvas,model){
   return {hands,mouth:face&&xy(face.keypoints[3]),size:face?.boundingBox.width}
 }
 export function read(ctx){return gray(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height))}
-export function track(frame,{mouth,size,hands},tracker){
+export function track(frame,{mouth,size,hands},tracker,positions){
   if(!mouth)return {reason:'Show one face from the front. Overhead views are excluded.'}
-  if(!tracker)return automatic(frame,{mouth,size,hands})
+  if(!tracker)return automatic(frame,{mouth,size,hands},positions)
   const pose=tracker(frame)
   if(!pose)return {reason:'Bands lost or camera changed. Return to position or reset.'}
   const {pair:[a,b]}=pose

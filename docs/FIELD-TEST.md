@@ -92,3 +92,11 @@ Browser replay ran the local MediaPipe and tracking modules at a 960-pixel proce
 | [Seated lesson, 4:14](https://www.youtube.com/watch?v=LwA0CWgVzjY&t=254s) | 106/150 | 105/150 | 0/150 |
 
 The first clip is a rejection check. Its steep handheld demonstration differs from the intended playing view. For the second clip, 45 samples had no state, 10 had one, 27 had two, 32 had three, 27 had four and 9 had five. These are coverage counts. No independent six-hole labels were available. Thresholds were adjusted on the same footage. The run cannot be compared directly to the prior manual 20-frame sample. Eight automated tests pass including controlled six-aperture scenes in both directions. Do not enable visionVerified. Next collect independent frontal holds with holes facing the lens before playing, then measure position error and incorrect confident states as the tube rotates.
+
+## Dec 26 · Lift rejection, six-hole prompt and selected pitch
+
+The playing view assumes an upright, front-facing player. Exclude the pinky, check tip height relative to the shaft and require three consecutive contact observations in the lab. Loss of evidence clears the covered state immediately. After sustained uncertainty the app asks the learner to roll the flute in place. Three consistent exposed rows save relative centres in memory. The app may briefly reuse the shaft geometry to find the openings if hand detection is lost during the roll. Reset clears the map. The optional scan times out after 12 seconds.
+
+Replaying the same 150 seated frames with cached MediaPipe landmarks reduced covered estimates from 243 to 12 across 900 possible slots. Open estimates increased from 70 to 77. No full row was saved on that footage. The angled excerpt remained excluded. These counts show much more abstention and do not prove a lower error rate. The scan passed synthetic tests only. Keep visionVerified false.
+
+Chrome simulated microphone check with Sa set to 261.63 Hz and Re selected at 293.67 Hz. Inputs of 261.63, 283, 304, 293.67 and 587.34 Hz respectively showed wrong note low, 64 cents low, 60 cents high, on target after a second and one octave high. Only pitch is assessed. Test with a real flute and independent tuner next.

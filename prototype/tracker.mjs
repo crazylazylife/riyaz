@@ -71,7 +71,7 @@ function segment(p,a,b){
 }
 export function classify(frame,holes,hands){
   const {g,width}=frame
-  const fingers=hands.flatMap(hand=>[8,12,16,20].map(i=>[hand[i-1],hand[i]]))
+  const fingers=hands.flatMap(hand=>[8,12,16].map(i=>[hand[i-1],hand[i]]))
   const taken=new Set()
   const states=holes.map(()=>'?'), candidates=[]
   holes.forEach(([px,py],i)=>{
@@ -86,7 +86,13 @@ export function classify(frame,holes,hands){
     const contrast=ring/m-centre/n
     const ds=fingers.map(([a,b])=>segment([px,py],a,b)/s)
     if(contrast>27 && centre/n<125 && Math.min(...ds)>.28)states[i]='○'
-    else if(contrast<18 && centre/n>45)ds.forEach((d,f)=>{if(d<.46)candidates.push({d,f,i})})
+    else if(contrast<18 && centre/n>45)ds.forEach((d,f)=>{
+      // Reject a hovering fingertip even if its distal joint crosses the hole.
+      const [,tip]=fingers[f]
+      const [x0,y0]=holes[0], [x1,y1]=holes[5]
+      const above=((py-tip[1])*Math.abs(x1-x0)+(tip[0]-px)*(y1-y0)*Math.sign(x1-x0))/dist(holes[0],holes[5])
+      if(d<.34 && above<.18*s && dist(tip,[px,py])<.52*s)candidates.push({d,f,i})
+    })
   })
   for(const {i,f} of candidates.sort((a,b)=>a.d-b.d)){
     if(!taken.has(f)&&states[i]==='?'){states[i]='●';taken.add(f)}
@@ -100,7 +106,7 @@ export function classify(frame,holes,hands){
     const s=Math.min(...holes.map((q,j)=>i===j?Infinity:dist(q,p)))
     if(fingers.some(([a,b])=>segment(p,a,b)<.55*s))continue
     for(const [f,[a,b]] of fingers.entries()){
-      if(f%4===3||taken.has(f))continue
+      if(taken.has(f))continue
       const [u,v]=project(b,[p,[p[0]+axis[1][0]-axis[0][0],p[1]+axis[1][1]-axis[0][1]]],[[0,0],[length,0]])
       if(Math.abs(u)<.5*s&&Math.abs(v)<1.9*s&&b[1]<p[1]-.45*s&&a[1]<p[1]-.3*s)
         lifts.push({i,f,d:Math.abs(u)/s})
