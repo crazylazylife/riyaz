@@ -22,11 +22,12 @@ const TIPS = {
   }
 }
 
-const hello = instrument => ({
-  id: instrument + '-hello-01', instrument, notes: [], holds: [],
-  steps: [['explain', 'welcome'], ['show', 'parts', 'parts'], ['show', 'hold', 'hold'],
-    ['try', 'try', 'open'], ['reflect', 'riyaz']]
-})
+// Guitar starts with both hands in view, one string in tune and one clean pluck. What the camera cannot tell yet is left to the ear.
+const guitarHello = {
+  id: 'guitar-hello-01', instrument: 'guitar', notes: [], holds: [], checks: true,
+  steps: [['explain', 'welcome', null, 'camera'], ['show', 'parts', 'parts'], ['show', 'hold', null, 'hands'],
+    ['try', 'tune', 'open', 'tune'], ['try', 'try', 'open', 'pluck'], ['reflect', 'riyaz', 'open', 'rings']]
+}
 // The first flute lesson is about the body, so each step names what the camera or microphone must confirm.
 const flutePosture = {
   id: 'bansuri-hello-01', instrument: 'bansuri', notes: [], holds: [], checks: true,
@@ -34,7 +35,9 @@ const flutePosture = {
     ['show', 'fingers', 'fingers', 'fingers'], ['show', 'lips', 'lips', 'lips'], ['try', 'try', 'blow', 'blow'], ['reflect', 'riyaz', 'blow', 'breaths']]
 }
 const TIP_KEYS = ['raise', 'lower', 'head', 'tips', 'deep', 'ring', 'lipsDown', 'lipsUp', 'cover', 'lift']
-export const checkLines = locale => Object.fromEntries(Object.entries(content(locale)).filter(([k]) => k.startsWith('check.')).map(([k, v]) => [k.slice(6), v]))
+const GUITAR_LINES = ['hands', 'apart', 'pluck', 'string', 'tuneLow', 'tuneHigh'], SHARED_LINES = ['hands', 'good', 'steady', 'again']
+export const checkLines = (locale, instrument = 'bansuri') => Object.fromEntries(Object.entries(content(locale)).filter(([k]) => k.startsWith('check.')).map(([k, v]) => [k.slice(6), v])
+  .filter(([k]) => SHARED_LINES.includes(k) || GUITAR_LINES.includes(k) === (instrument === 'guitar')))
 const taught = (id, instrument, notes, holds) => ({
   id, instrument, notes, holds, phrase: new Set(notes).size > 1,
   steps: [['explain', 'why'], ['show', 'how', 'note'], ['listen', 'common.listen', 'note'],
@@ -48,7 +51,7 @@ export const LESSONS = [
   taught('bansuri-re-01', 'bansuri', ['Re', 'Re', 'Re'], ladder),
   taught('bansuri-ga-01', 'bansuri', ['Ga', 'Ga', 'Ga'], ladder),
   taught('bansuri-srg-01', 'bansuri', ['Sa', 'Re', 'Ga', 'Re', 'Sa'], phrase),
-  hello('guitar'),
+  guitarHello,
   taught('guitar-e-01', 'guitar', ['E4', 'E4', 'E4'], ladder),
   taught('guitar-f-01', 'guitar', ['F4', 'F4', 'F4'], ladder),
   taught('guitar-g-01', 'guitar', ['G4', 'G4', 'G4'], ladder),
@@ -96,7 +99,9 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
     lessonId: id, instrument: lesson.instrument, locale, title: t[id + '.title'], phrase: !!lesson.phrase, targets,
     noteNames: Object.fromEntries(lesson.notes.map(n => [n, t['note.' + n]])),
     frets: flute ? null : Object.fromEntries(lesson.notes.map(n => [n, FRET[n]])),
-    checks: lesson.checks ? checkLines(locale) : null,
+    openHz: flute ? null : GUITAR_HZ.E4,
+    checks: lesson.checks ? checkLines(locale, lesson.instrument) : null,
+    tuned: id === 'bansuri-sa-01' ? t['common.tuned'] : null,
     // What the guru may say about the hold while a note is practised, when the video shows a lasting reason.
     tips: flute && !lesson.checks ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
     steps: lesson.steps.map(([kind, key, diagram = null, check = null]) =>
@@ -109,6 +114,7 @@ export function spokenLines(locale, lessonId) {
   const t = content(locale)
   const ids = LESSONS.filter(l => !lessonId || l.id === lessonId)
   const lines = ids.flatMap(l => l.steps.map(([, key]) => t[key.includes('.') ? key : l.id + '.' + key]))
-  if (ids.some(l => l.checks)) lines.push(...Object.values(checkLines(locale)))
+  for (const l of ids) if (l.checks) lines.push(...Object.values(checkLines(locale, l.instrument)))
+  if (ids.some(l => l.id === 'bansuri-sa-01')) lines.push(t['common.tuned'])
   return [...new Set([...lines, t['common.easier'], t['common.rest']])]
 }

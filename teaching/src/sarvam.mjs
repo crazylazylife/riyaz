@@ -7,7 +7,10 @@ export const TTS_MODEL = 'bulbul:v4-flash'
 export const COACH_MODEL = 'sarvam-105b-conversations'
 export const WRITER_MODEL = 'sarvam-105b'
 export const EAR_MODEL = 'saaras:v4'
-export const PACE = 0.9
+// Bulbul has no emotion setting. Temperature (up to 1) is what makes the delivery livelier.
+// Measured on one Bengali line (26 Dec 2026): 0.8 gave Roopa a pitch range of 10 semitones, 0.5 gave 7, and 1.0 gave 9.
+const CALM = {pace: 0.9, temperature: 0.5}, LIVELY = {pace: 0.95, temperature: 0.8}
+export const deliveryOf = (locale, lively = false) => lively || locale === 'bn-IN' ? LIVELY : CALM
 export const ttsCost = text => [...text].length * PRICE.ttsPerChar
 
 export class Sarvam {
@@ -46,9 +49,9 @@ export class Sarvam {
     return json
   }
 
-  async speak(text, locale, speaker) {
+  async speak(text, locale, speaker, lively = false) {
     const {audios} = await this.post('/text-to-speech', {
-      text, language_code: locale, speaker, model: TTS_MODEL, pace: PACE, temperature: 0.5,
+      text, language_code: locale, speaker, model: TTS_MODEL, ...deliveryOf(locale, lively),
       speech_sample_rate: 24000, output_audio_codec: 'mp3'
     }, {estimate: ttsCost(text), kind: 'speech', timeout: 20000})
     const audio = Buffer.from(audios?.[0] || '', 'base64')
@@ -61,8 +64,8 @@ export class Sarvam {
     const form = new FormData()
     form.append('file', new Blob([clip], {type: 'audio/wav'}), 'doubt.wav')
     for (const [k, v] of Object.entries({model: EAR_MODEL, mode: 'transcribe', language_code: 'unknown', keyterms: JSON.stringify(['bansuri', 'riyaz', 'Sa', 'Re', 'Ga', 'guitar', 'fret'])})) form.append(k, v)
-    const {transcript} = await this.post('/speech-to-text', form, {estimate: Math.ceil(seconds) * PRICE.sttPerSecond, kind: 'listening', timeout: 9000})
-    return (transcript || '').trim().slice(0, 500)
+    const {transcript, language_code} = await this.post('/speech-to-text', form, {estimate: Math.ceil(seconds) * PRICE.sttPerSecond, kind: 'listening', timeout: 9000})
+    return {text: (transcript || '').trim().slice(0, 500), locale: language_code || null}
   }
 
   async chat(messages, {model, maxTokens, temperature, schema, kind, timeout}) {

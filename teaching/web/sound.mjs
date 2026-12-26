@@ -1,3 +1,4 @@
+import {tap} from './tap.mjs'
 // Reference notes are made in the browser, so practice costs no credits. Voice comes from the server.
 let ctx
 const context = () => { ctx ??= new AudioContext(); ctx.resume(); return ctx }
@@ -8,10 +9,15 @@ export const isPlaying = () => notes.length > 0
 let sounding = null
 export const playingHz = () => isPlaying() ? sounding : null
 let master, meter, wave
+// Calls back with every block the guru sends to the loudspeaker.
+let listener = null
+export const SIZE = 2048
+export const onGuru = fn => { listener = fn; bus(context()); return ctx.sampleRate }
 const bus = c => {
   if (!master) {
     master = c.createGain(); meter = c.createAnalyser(); meter.fftSize = 4096; wave = new Float32Array(4096)
     master.connect(meter).connect(c.destination)
+    tap(c, master, SIZE, (x, t) => listener?.(x, t)).catch(e => console.warn('Notes over the guru may be missed.', e))
   }
   return master
 }

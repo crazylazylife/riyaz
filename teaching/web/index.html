@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="fonts/tiro-tamil/index.css"><link rel="stylesheet" href="fonts/tiro-telugu/index.css">
 <link rel="stylesheet" href="fonts/tiro-kannada/index.css"><link rel="stylesheet" href="fonts/tiro-gurmukhi/index.css">
 <link rel="stylesheet" href="style.css">
-<header><button id="home">Riyaz</button><button id="where" hidden></button><button id="prev" hidden></button><button id="next" hidden></button><button id="cam" hidden></button><button id="ear" hidden></button><p id="problem" role="alert"></p></header>
+<header><button id="home">Riyaz</button><button id="where" hidden></button><button id="prev" hidden></button><button id="next" hidden></button><button id="cam" hidden></button><button id="ear" hidden></button><button id="set">Settings</button><p id="problem" role="alert"></p></header>
 
 <main id="setup">
   <h1>Sit down with your guru. Which instrument is in your hands?</h1>
@@ -17,20 +17,22 @@
       <label class="ground-2"><input type="radio" name="instrument" value="guitar"><span class="art" id="artGuitar"></span><b>Guitar</b></label>
     </div>
     <div class="border">
-      <fieldset id="languages"><legend>Guru speaks</legend></fieldset>
-      <fieldset id="voices"><legend>Voice</legend></fieldset>
       <fieldset id="tonic"><legend><label for="sa">Key printed on your six-hole flute</label></legend>
-        <select id="sa">
-          <option value="">Choose a key</option>
-          <option value="523.25">C, medium size</option><option value="440">A</option><option value="392">G</option><option value="329.63">E, bass</option>
-          <option value="own">Not listed, enter Sa in Hz</option>
-        </select>
+        <select id="sa"><option value="">Choose a key</option></select>
         <input id="ownSa" type="number" min="150" max="1000" step="any" placeholder="From a tuner app" aria-label="Sa in hertz" hidden>
-        <button type="button" id="hearSa" hidden>Hear my Sa</button>
+        <button type="button" id="hearSa">Find it by listening</button>
       </fieldset>
       <button class="primary">Begin</button>
     </div>
   </form>
+</main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <h2 id="setTitle">Settings</h2>
+  <fieldset id="languages"><legend>Lessons are taught in</legend></fieldset>
+  <fieldset id="voices"><legend>Guru's voice</legend></fieldset>
+  <label class="tick"><input type="checkbox" id="follow"> Answer me in the language I speak: English, Hindi or Bengali</label>
+  <label class="tick"><input type="checkbox" id="lefty"> I play guitar left-handed</label>
   <details id="ownKey">
     <summary>Use your own Sarvam key</summary>
     <form id="keyForm">
@@ -40,7 +42,8 @@
       <p id="keyNote" role="status"></p>
     </form>
   </details>
-</main>
+  <button id="setDone">Done</button>
+</dialog>
 
 <main id="path" hidden><h1 id="pathTitle"></h1><p id="hears"></p><ol id="lessons"></ol></main>
 

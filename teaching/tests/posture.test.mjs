@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {CHECKS, Gate, Sight, clearFaces, closing, crossing, fingering, handOnFlute, posture} from '../web/posture.mjs'
+import {CHECKS, Gate, Sight, onGuitar, clearFaces, closing, crossing, fingering, handOnFlute, posture} from '../web/posture.mjs'
 import {Breaths, hear} from '../web/tone.mjs'
 
 const flute = [[400, 210], [80, 260]] // lips, far end
@@ -24,10 +24,10 @@ test('the flute crossing is measured in finger joints from the tip', () => {
 })
 test('a good hold passes every item, on either side', () => {
   const v = posture(good, flute)
-  for (const item of Object.values(CHECKS).flat()) assert.equal(v[item], true, item)
+  for (const item of [...CHECKS.hold, ...CHECKS.fingers, ...CHECKS.lips]) assert.equal(v[item], true, item)
   const flip = ([x, y]) => [800 - x, y]
   const w = posture({...good, mouth: flip(good.mouth), eyes: good.eyes.map(flip).reverse(), hands: good.hands.map(h => h.map(flip))}, flute.map(flip))
-  for (const item of Object.values(CHECKS).flat()) assert.equal(w[item], true, item)
+  for (const item of [...CHECKS.hold, ...CHECKS.fingers, ...CHECKS.lips]) assert.equal(w[item], true, item)
 })
 test('each fault gets its own correction', () => {
   assert.equal(handOnFlute(hand(330, {index: .2, middle: .2}), flute).verdict, 'tips')
@@ -43,7 +43,7 @@ test('each fault gets its own correction', () => {
 })
 test('what cannot be seen is unknown, never right or wrong', () => {
   const v = posture({hands: []}, null)
-  for (const item of Object.values(CHECKS).flat()) assert.equal(v[item], null, item)
+  for (const item of [...CHECKS.hold, ...CHECKS.fingers, ...CHECKS.lips]) assert.equal(v[item], null, item)
   const near = posture({...good, hands: [hand(300)]}, flute), far = posture({...good, hands: [hand(200)]}, flute)
   assert.deepEqual([near.nearSeen, near.farSeen, ...all(near)], [true, null, true, null])
   assert.deepEqual([far.nearSeen, far.farSeen, ...all(far)], [null, true, null, true])
@@ -139,4 +139,14 @@ test('a direction needs most of the last moments, stays until put right, and is 
   assert.equal(run(() => ({face: null, flute: null, down: null, away: false}), 30), null, 'the flute hides the face')
   assert.equal(run(() => ({face: null, flute: null, down: null, away: true}), 30).key, 'face')
   assert.equal(s.fault(t, []), null, 'nothing is corrected while only listening')
+})
+test('on guitar only two hands, apart along the neck, are checked', () => {
+  const see = (status, ...roles) => { const {bothHands, apart} = onGuitar({status, hands: roles.map(role => ({role}))}); return [bothHands, apart] }
+  assert.deepEqual(see('two', 'picking', 'fretting'), [true, true]); assert.deepEqual(see('two', null, null), [true, 'apart'])
+  assert.deepEqual(see('one', null), ['hands', null]); assert.deepEqual(see('ambiguous'), [null, null])
+  const gate = new Gate(CHECKS.hands)
+  let done; for (let t = 0; t < 3000; t += 120) done = gate.push(t, onGuitar({status: 'two', hands: [{role: 'picking'}, {role: 'fretting'}]}))
+  assert.equal(done, true)
+  const lost = new Gate(CHECKS.hands); for (let t = 0; t < 5000; t += 120) lost.push(t, onGuitar({status: 'one', hands: [{role: null}]}))
+  assert.equal(lost.advice(5000).key, 'hands')
 })

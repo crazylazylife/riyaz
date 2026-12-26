@@ -13,6 +13,8 @@ export const VOICES = {
   'pa-IN': {language: 'Punjabi', script: 'Gurmukhi', label: 'ਪੰਜਾਬੀ', voices: ['harpreet_pa_narration', 'anand_pa_conversation']},
   'od-IN': {language: 'Odia', script: 'Oriya', label: 'ଓଡ଼ିଆ', voices: ['jyotirmayee_or_edtech', 'debasish_or_narration']}
 }
+// The same place in another language's list: the first voices are women's, the second men's.
+export const voiceLike = (locale, voice, from) => VOICES[locale].voices[Math.max(0, VOICES[from].voices.indexOf(voice))] || VOICES[locale].voices[0]
 export const pickVoice = (locale, wanted) =>
   VOICES[locale].voices.includes(wanted) ? wanted : VOICES[locale].voices[0]
 

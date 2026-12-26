@@ -46,3 +46,20 @@ test('attempts follow v1 and never carry a camera claim', () => {
     assert.equal(a.allowedActions.includes('advance'), pass)
   }
 })
+
+test('plucks are counted one by one, and a string out of tune says which way', async () => {
+  const {Rings} = await import('../web/tone.mjs'), {KEYS, nearestKey} = await import('../web/keys.mjs')
+  const pluck = (r, at, hz) => { for (let t = 0; t < 900; t += 50) r.push(at + t, {kind: 'tone', hz, rms: .2 * Math.exp(-t / 500)}) }
+  const five = new Rings({count: 5, hz: 329.63}); for (let i = 0; i < 4; i++) pluck(five, i * 900, 329.63)
+  assert.equal(five.done, 4, 'also when the string is plucked again before it stops'); assert.equal(five.finished, false)
+  pluck(five, 3600, 330); assert.equal(five.finished, true)
+  for (const [hz, key] of [[318, 'tuneLow'], [340, 'tuneHigh'], [247, 'string'], [329.7, null]]) {
+    const r = new Rings({hz: 329.63, cents: 20, holdMs: 700}); for (let i = 0; i < 4; i++) pluck(r, i * 900, hz)
+    key ? assert.equal(r.advice(3600).key, key, String(hz)) : assert.equal(r.finished, true)
+  }
+  const none = new Rings({hz: 329.63}); for (let t = 0; t < 3000; t += 50) none.push(t, {kind: 'silence', hz: null, rms: 0})
+  assert.equal(none.advice(3000).key, 'pluck')
+  // A C sharp flute, as printed and as a learner's really sounds.
+  assert.ok(KEYS.some(k => k.name.startsWith('C♯') && k.hz === 554.37)); assert.equal(KEYS.length, 25)
+  assert.match(nearestKey(566).name, /^C♯/); assert.equal(nearestKey(566).cents, 36)
+})

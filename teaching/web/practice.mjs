@@ -20,5 +20,5 @@ export async function practise(ask, {signal, onPitch}) {
     cue = await coach(toAttempt(ask, result, crypto.randomUUID()), AbortSignal.any([signal, AbortSignal.timeout(9000)]),
       (path, options) => fetch('/api/tutor/coach?voice=' + encodeURIComponent(ask.voice), options))
   } catch {}
-  return {pass: result.pass, heard: result.pitchHz !== null, cue}
+  return {pass: result.pass, heard: result.pitchHz !== null, hz: result.pitchHz, holdMs: result.holdMs, cue}
 }

@@ -90,3 +90,18 @@ export function direct(view, {now, seen, pose, values, holes, saved, key, hole, 
   } else if (key === 'hands' || key === 'face') path(view, [[w * .16, h * .1], [w * .84, h * .1], [w * .84, h * .82], [w * .16, h * .82], [w * .16, h * .1]], 7, C.line, [22, 20])
   if (text) banner(view, text, good)
 }
+
+// Guitar: numbers on the fretting fingertips, and a ring on the one this note needs. It shows which finger to use, not whether it is on the right fret.
+const TIPS = ['index', 'middle', 'ring', 'little']
+export function strings(view, {now, hands, finger, key, text, good}) {
+  const {width: w, height: h} = view.canvas, beat = (Math.sin(now / 170) + 1) / 2
+  for (const {role, tips} of hands) if (role === 'fretting') TIPS.forEach((name, i) => {
+    const p = tips[name], used = name === finger
+    if (!p) return
+    view.beginPath(); view.arc(...p, used ? 21 + beat * 4 : 12, 0, 7); view.fillStyle = used ? C.good : C.ink; view.fill()
+    view.lineWidth = 4; view.strokeStyle = used ? C.ink : C.line; view.stroke()
+    words(view, String(i + 1), p[0], p[1] + 1, used ? 25 : 15, used ? C.ink : C.line)
+  })
+  if (key) path(view, [[w * .06, h * .1], [w * .94, h * .1], [w * .94, h * .82], [w * .06, h * .82], [w * .06, h * .1]], 7, C.line, [22, 20])
+  if (text) banner(view, text, good)
+}

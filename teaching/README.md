@@ -45,7 +45,7 @@ teaching/Dockerfile builds the whole app from the repository root. RIYAZ_PUBLIC=
 
 A visitor is known by network address (Railway's X-Real-IP), so people on one network share the 8. The count is in memory and starts again on a restart. We have not confirmed that the address cannot be faked, so the daily and total limits are the real protection. When credits run out, lessons go on with text and the bundled lines.
 
-Visitors can use their own Sarvam key, from the first page. The server checks it with an empty request, which Sarvam refuses before billing, and gives it back as a cookie that page scripts cannot read, for 12 hours. It is sent to this server with each request and used for that request only. It is never logged or written to disk, and neither is speech bought with it. Nothing is charged to our ledger.
+Visitors can use their own Sarvam key, under Settings. The server checks it with an empty request, which Sarvam refuses before billing, and gives it back as a cookie that page scripts cannot read, for 12 hours. It is sent to this server with each request and used for that request only. It is never logged or written to disk, and neither is speech bought with it. Nothing is charged to our ledger.
 
 ## Who does what
 
@@ -70,9 +70,19 @@ The first flute lesson opens the camera, shows the learner beside the picture an
 
 An item needs 70% good frames out of those where it can be seen. A correction needs 60% bad ones. Between the two the guru stays quiet.
 
-When every item of Hold, Fingers or Lips has looked right, the learner holds the whole position still for four seconds, with a countdown. At least 80% of frames must be right. The count restarts if a fault, a lost view or a moved flute (5 degrees, or 0.12 face widths) lasts about half a second. A finger joint that cannot be read during the hold is not a fault while that hand stays on the flute.
+When every item of Hold, Fingers or Lips has looked right, the learner holds the whole position still for two seconds, with a countdown. At least 80% of frames must be right. The count restarts if a fault, a lost view or a moved flute (5 degrees, or 0.12 face widths) lasts about half a second. A finger joint that cannot be read during the hold is not a fault while that hand stays on the flute.
 
 Limits in web/posture.mjs come from one experienced player's clip and were tried on that same clip, so they are not an accuracy result.
+
+## Settings, flute key and voice
+
+- Settings holds the lesson language, the guru's voice, replying in the spoken language, left-handed guitar and the visitor's own Sarvam key. All but the key are kept in this browser.
+- web/keys.mjs lists 25 flute keys, long and short flutes, C sharp included. "Find it by listening" names the key from the learner's Sa. In the Sa lesson, two steady notes 30 to 145 cents from the chosen key make the guru adopt the flute's own Sa and say so.
+- Bengali lines and all spoken answers use a livelier delivery (temperature 0.8). Fixed English and Hindi lesson lines keep 0.5, so lines already bought are not bought again.
+
+## Guitar lesson
+
+The first guitar lesson covers the parts, the hold, tuning the thinnest string, one pluck and five plucks. It uses the vision module's guitarTracker to see two hands apart, one at the neck and one at the strings, and marks the finger to use in later lessons. It does not see the neck, strings or frets, so notes and tuning are judged by sound only.
 
 ## Directions on the learner's video
 
@@ -94,7 +104,8 @@ The learner's hands are on the instrument, so the guru listens whenever a lesson
 
 - web/ears.mjs opens a second, echo-cancelled microphone. [Silero VAD](https://github.com/snakers4/silero-vad) (MIT licence, from the @ricky0123/vad-web package, run with onnxruntime-web) finds speech in the browser. web/talk.mjs adds a pitch check, because the model alone mistakes long low flute notes and humming for speech. If the model cannot load, the pitch check works alone.
 - The learner can speak or play over the guru. web/talk.mjs measures how much of the guru's own sound comes back into the microphone, and takes only what is louder for the learner. The guru goes quiet at once and carries on if it was mistaken. Speech that stops together with the guru and repeats its line is treated as its own echo.
-- A held note under the guru's voice or example note pauses the guru for a third of a second. If the note is still there, it is the learner's: in a playing step it starts the turn, and elsewhere the page shows that it was heard.
+- A note played over the guru is found by comparing the microphone's spectrum with the guru's own sound (Join in web/talk.mjs). It is taken after about half a second, without pausing the guru first. In simulated rooms with 12 real voice lines and a real flute tone there were no false alarms. A normal note was heard in 12 of 12 at low and moderate echo, but in 4 of 12 with very loud speakers. Headphones avoid this.
+- The answer comes in the language the learner spoke: English, Hindi or Bengali. Lessons stay in the language chosen under Settings unless the learner asks to change it. Settings can turn this off.
 - Sarvam's streaming speech recognition has its own voice detection, but it would need the open microphone sent to it all the time. Here only clips with speech leave the browser, after the page has said so.
 - A clip goes to Sarvam speech recognition (saaras:v4), and the words go to sarvam-105b-conversations with this lesson's notes. It returns an action, and the page carries it out. We do not store or log the clip or the words. A spoken answer is cached like any other line.
 - The guru never judges the hold or sound in an answer, because it cannot see or hear them there. A request to check the hold runs the camera check. From a later flute lesson the learner is taken to that check and brought back afterwards.
@@ -130,7 +141,9 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz,
 
 ## Not yet verified
 
-Video directions were checked on one experienced player's clip, not on a learner. A flute held very steeply can be followed wrongly, so the arrow may name the fingers instead of the slope. The six-hole scan has only passed synthetic tests. Guitar has no camera tracking.
+Interrupting, retuning and the guitar lesson were checked in a browser with a simulated microphone and generated notes, not with real loudspeakers, a guitar or a guitarist. The guitar hold was checked on a picture of a flute player, whose two hands are also apart.
+
+Video directions were checked on one experienced player's clip, not on a learner. A flute held very steeply can be followed wrongly, so the arrow may name the fingers instead of the slope. The six-hole scan has only passed synthetic tests. Guitar tracking finds hands and fingertips only.
 
 Speaking to the guru was checked live with computer voices fed straight to the page, and its decisions with 44 written sentences in English, Hindi and Bengali. Flute, guitar and humming were tested as generated tones only. Interruptions were tested with the guru's sound mixed into the microphone at two levels. Someone speaking more softly than that echo may be missed. Real loudspeakers, a noisy room, accents and Safari are untested. The four-second hold was checked with a clip frozen at six moments, not with a learner.
 

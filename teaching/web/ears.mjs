@@ -2,11 +2,8 @@
 // Silero, a small open model, finds speech here in the tab. Sound is held in memory for a moment only,
 // and a clip is handed over only when someone has spoken.
 import {Question, Talk, voice, wav} from './talk.mjs'
+import {tap} from './tap.mjs'
 const RATE = 16000, BLOCK = 512 // what the model expects
-const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
-  constructor() { super(); this.block = new Float32Array(${BLOCK}); this.n = 0 }
-  process([[x]]) { if (x) for (const v of x) { this.block[this.n++] = v; if (this.n === ${BLOCK}) { this.port.postMessage(this.block); this.n = 0 } } return true }
-})`
 const BEFORE = 1300 // ms kept from before speech was noticed, so that the first words are not lost
 let stream, ctx, blocks = [], talk, taking, opening = 0, live = false, model
 export const isOpen = () => live
@@ -28,17 +25,9 @@ export async function open({maxHz, onTalk = () => {}, guru = () => 0}) {
   const ear = await model
   if (mine !== opening) return media.getTracks().forEach(t => t.stop())
   stream = media; ctx = new AudioContext({sampleRate: RATE}); talk ??= new Talk(); talk.maxHz = maxHz ?? talk.maxHz; talk.clear() // it keeps what it knows about this room
-  const url = URL.createObjectURL(new Blob([TAP], {type: 'text/javascript'}))
-  try { await ctx.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
-  if (mine !== opening) return
-  const tap = new AudioWorkletNode(ctx, 'tap', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'})
-  const from = performance.now()
-  let count = 0, skew = 0, state = ear && new ear.ort.Tensor('float32', new Float32Array(256), [2, 1, 128]), queue = Promise.resolve()
-  tap.port.onmessage = ({data}) => {
-    // Times come from the sound itself: camera work can hold messages up and deliver them in a bunch.
-    const heardAt = from + ++count * BLOCK / RATE * 1000, late = performance.now() - heardAt
-    skew = count === 1 ? late : Math.min(skew + .05, late)
-    const now = heardAt + skew, out = guru()
+  let state = ear && new ear.ort.Tensor('float32', new Float32Array(256), [2, 1, 128]), queue = Promise.resolve()
+  await tap(ctx, ctx.createMediaStreamSource(media), BLOCK, (data, now) => {
+    const out = guru()
     queue = queue.then(async () => {
       if (mine !== opening) return
       const heard = voice(data, RATE)
@@ -48,8 +37,8 @@ export async function open({maxHz, onTalk = () => {}, guru = () => 0}) {
       } else heard.p = heard.hz && heard.rms > .008 ? .9 : 0
       if (mine === opening) hear(now, data, heard, onTalk, out)
     }).catch(e => console.warn('Listening stopped for one moment.', e))
-  }
-  ctx.createMediaStreamSource(media).connect(tap)
+  })
+  if (mine !== opening) return
   await ctx.resume()
   live = mine === opening
 }

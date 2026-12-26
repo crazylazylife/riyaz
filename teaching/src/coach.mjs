@@ -92,7 +92,7 @@ export class Coach {
     const spoken = reply || hasContent(attempt.locale) ? attempt.locale : 'en-IN'
     return {
       version: 1, type: 'cue', attemptId: attempt.attemptId, action, text,
-      speechUrl: this.speech.register(text, spoken, pickVoice(spoken, wantedVoice), sarvam), source: reply ? 'sarvam' : 'fallback'
+      speechUrl: this.speech.register(text, spoken, pickVoice(spoken, wantedVoice), sarvam, true), source: reply ? 'sarvam' : 'fallback'
     }
   }
   async sarvamReply(attempt, facts) {

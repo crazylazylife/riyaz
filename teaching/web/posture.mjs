@@ -84,8 +84,15 @@ export function closing({parts}, holes, raised = []) {
 export const CHECKS = {
   hold: ['flute', 'nearSeen', 'farSeen', 'level', 'head'],
   fingers: ['near', 'far'],
-  lips: ['lips', 'head']
+  lips: ['lips', 'head'],
+  hands: ['bothHands', 'apart']
 }
+// Guitar: only whether both hands can be seen, and lie apart along the neck. Which string or fret a finger is on cannot be told yet, so nothing is said about it.
+export const onGuitar = ({hands, status}) => ({
+  face: true, flute: true, nearSeen: true, parts: [], // the learner's face may be out of the picture, and there is no flute to look for
+  bothHands: status === 'ambiguous' ? null : hands.length === 2 || 'hands',
+  apart: hands.length === 2 ? hands.some(h => h.role) || 'apart' : null
+})
 const OPTIONAL = new Set(['far', 'farSeen'])
 const UNSEEN = {nearSeen: 'hands', farSeen: 'hands', near: 'hands', far: 'hands'}
 
@@ -130,7 +137,7 @@ export class Gate {
 // After every item looked right once, the learner holds the whole position still. The count restarts when a fault, a lost view
 // or a moved flute lasts, and the finished hold must be right in most frames. Single bad frames are camera noise.
 export class Steady {
-  constructor(items, {holdMs = 4000, share = .8, lapseMs = 600, tilt = 5, shift = .12} = {}) {
+  constructor(items, {holdMs = 2000, share = .8, lapseMs = 600, tilt = 5, shift = .12} = {}) {
     Object.assign(this, {items, holdMs, share, lapseMs, tilt, shift, frames: [], why: {}, best: 0, restarts: 0})
   }
   fault(v) {

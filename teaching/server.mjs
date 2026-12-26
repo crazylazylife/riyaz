@@ -70,7 +70,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       if (!clipSeconds(clip)) throw new HttpError(400, 'Send up to 20 seconds of 16 kHz mono WAV')
       limitRate(req)
       if (!doubts.ready(mine)) throw new HttpError(503, 'Doubts are unavailable')
-      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1', sarvam: mine})) } catch (e) { console.warn('doubt: ' + e.message); refused(); throw new HttpError(503, 'Doubts are unavailable') }
+      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1', follow: q.get('follow') === '1', sarvam: mine})) } catch (e) { console.warn('doubt: ' + e.message); refused(); throw new HttpError(503, 'Doubts are unavailable') }
     }
     // A visitor's own Sarvam key. It is checked without spending anything, then kept only in their browser.
     if (url.pathname === '/api/tutor/key' && req.method !== 'GET') {
@@ -113,7 +113,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
       if (!lesson) throw new HttpError(404, 'Unknown lesson')
       const t = content(l)
-      return json({...lesson, doubts: doubts.ready(mine), own: !!mine.own, tips: lesson.tips && Object.fromEntries(Object.entries(lesson.tips).map(([k, v]) => [k, say(v)])), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
+      return json({...lesson, doubts: doubts.ready(mine), own: !!mine.own, tuned: lesson.tuned && say(lesson.tuned), tips: lesson.tips && Object.fromEntries(Object.entries(lesson.tips).map(([k, v]) => [k, say(v)])), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
     if (url.pathname === '/api/tutor/usage') {
       if (open) return json({sarvam: mine.ready() ? 'on' : 'off', own: !!mine.own}) // how much is left is nobody else's business

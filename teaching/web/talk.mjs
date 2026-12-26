@@ -23,16 +23,17 @@ const pitches = seen => seen.map(s => 1200 * Math.log2(s.hz)).sort((a, b) => a -
 export class Talk {
   constructor({maxHz = 340} = {}) { Object.assign(this, {maxHz, seen: [], loud: [], ratios: [], past: [], floor: 0, last: 0}) }
   // guru: how loud the guru is at this moment, 0 when silent. leak: how much of that reaches the microphone, from
-  // none with headphones to a lot with loudspeakers. Every second and a half of the guru's speech measures it again. The lowest of the last
-  // few counts, because the learner may have been talking in one of them. Until the first is done, only silence can be interrupted.
+  // none with headphones to a lot with loudspeakers. Every second of the guru's sound measures it again, whether or not the echo
+  // sounds like speech: a browser that removes the echo well leaves almost nothing. The lowest of the last few counts, because the
+  // learner may have been talking in one of them. In the very first second only silence can be interrupted.
   push(timeMs, {p, rms, hz}, guru = 0) {
     this.loud.push({timeMs, guru})
     while (timeMs - this.loud[0].timeMs > 350) this.loud.shift() // sound takes a moment to come back
     const out = Math.max(...this.loud.map(l => l.guru))
     this.seen.push({timeMs, p, rms, hz, out})
-    if (guru > .02 && p > .5) {
+    if (guru > .02) {
       this.ratios.push(rms / out)
-      if (this.ratios.length >= 45) { this.past = [...this.past, this.ratios.sort((a, b) => a - b)[40]].slice(-4); this.ratios = []; this.floor *= .8 }
+      if (this.ratios.length >= 30) { this.past = [...this.past, this.ratios.sort((a, b) => a - b)[27]].slice(-4); this.ratios = []; this.floor *= .8 }
     }
     while (timeMs - this.seen[0].timeMs > (out ? 640 : 380)) this.seen.shift()
     if (out && !this.past.length) return false
@@ -50,39 +51,74 @@ export class Talk {
   learn() { this.floor = Math.min(2, Math.max(this.floor, this.last)) } // the guru turned out to have interrupted itself
   clear() { this.seen = [] }
 }
-// Is the learner already playing while the guru talks or plays? Looks for one held pitch in the unprocessed microphone.
-// The guru's own note is on the same pitch, so there it must also be clearly louder than the note alone has ever been.
-export class Over {
-  constructor({low, high, spanMs = 350} = {}) { Object.assign(this, {low, high, spanMs, seen: [], loud: [], own: null, rest: 0, missed: 0}) }
-  push(timeMs, {hz, rms}, {out, note = null}) {
-    // While the guru's own note swells or fades, and its echo lags behind, nothing can be compared.
-    this.loud.push({timeMs, out})
-    while (timeMs - this.loud[0].timeMs > 300) this.loud.shift()
-    const top = Math.max(...this.loud.map(l => l.out))
-    if (note && this.loud.some(l => l.out < top * .8)) { this.seen = []; return null }
-    const fits = hz >= this.low && hz <= this.high, near = fits && this.seen.length && Math.abs(1200 * Math.log2(hz / this.seen[0].hz)) < 45
-    if (!near && this.seen.length && ++this.missed <= 2) return null // the guru's words cover the note for a moment
-    if (!near) this.seen = []
-    this.missed = 0
-    if (!fits) return null
-    this.seen.push({timeMs, hz, share: out ? rms / out : Infinity, rms})
-    while (timeMs - this.seen[0].timeMs > this.spanMs * 1.6) this.seen.shift()
-    if (this.seen.length < 4 || timeMs - this.seen[0].timeMs < this.spanMs) return null
-    const share = this.seen.map(s => s.share).sort((a, b) => a - b)[this.seen.length >> 1]
-    if (note && Math.abs(1200 * Math.log2(hz / note)) < 60) {
-      const own = this.own
-      this.own = Math.min(own ?? share, share)
-      if (own === null || share < own * 1.6) return null
+// How much of each frequency there is, 0 to rate / 2. x is a power of two long.
+export function spectrum(x) {
+  const n = x.length, re = new Float64Array(n), im = new Float64Array(n), bits = Math.log2(n)
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= (i >> b & 1) << (bits - 1 - b); re[r] = x[i] * (.5 - .5 * Math.cos(2 * Math.PI * i / n)) }
+  for (let size = 2; size <= n; size *= 2) {
+    const half = size / 2, c = Math.cos(2 * Math.PI / size), s = -Math.sin(2 * Math.PI / size)
+    for (let at = 0; at < n; at += size) for (let k = 0, u = 1, v = 0; k < half; k++) {
+      const i = at + k, j = i + half, a = re[j] * u - im[j] * v, b = re[j] * v + im[j] * u
+      re[j] = re[i] - a; im[j] = im[i] - b; re[i] += a; im[i] += b;
+      [u, v] = [u * c - v * s, u * s + v * c]
     }
-    return timeMs < this.rest ? null : {hz, rms: this.seen.at(-1).rms, share}
   }
-  // The guru went quiet and the note went with it, so it was the guru's own.
-  wrong(timeMs, {share}, note) { if (note) this.own = share; this.rest = timeMs + 2500; this.seen = [] }
-  clear() { this.seen = []; this.loud = [] }
+  return Float32Array.from({length: n / 2}, (_, i) => Math.hypot(re[i], im[i]) * 4 / n)
+}
+// Is the learner playing while the guru talks or plays? We know exactly what the guru sends to the loudspeaker, so each frequency in the
+// unprocessed microphone is compared with it. A held pitch that is much stronger there than the guru could have made it is the learner's.
+export class Join {
+  constructor({low, high, rate, size = 4096, spanMs = 260}) { Object.assign(this, {low, high, spanMs, step: rate / size, guru: [], shares: [], run: [], missed: 0, own: [], rest: 0}) }
+  out(timeMs, amps) { this.guru.push({timeMs, amps}); while (timeMs - this.guru[0].timeMs > 500) this.guru.shift() }
+  // The most the guru has just made near this frequency. The echo comes a little later than the sound.
+  made(bin) { let most = 0; for (const {amps} of this.guru) for (let i = bin - 2; i <= bin + 2; i++) most = Math.max(most, amps[i] || 0); return most }
+  measure(amps) {
+    const from = Math.round(250 / this.step), to = Math.round(2500 / this.step), heard = []
+    let top = 0
+    for (let i = from; i < to; i += 5) { const g = this.made(i); top = Math.max(top, g); heard.push([g, amps[i]]) }
+    if (top < .003) return false
+    const r = heard.filter(([g]) => g > top * .25).map(([g, a]) => a / g).sort((a, b) => a - b)
+    this.shares.push(r[Math.floor(r.length * .75)]); if (this.shares.length > 60) this.shares.shift()
+    return true
+  }
+  get share() { return [...this.shares].sort((a, b) => a - b)[Math.floor(this.shares.length * .75)] ?? 0 } // of the guru's sound that comes back
+  // note: the pitch the guru is playing, or null while it talks. Gives {hz, amp} once the learner has held a note.
+  push(timeMs, amps, note = null) {
+    if (note !== this.note) { this.note = note; this.own = [] }
+    while (this.guru.length && timeMs - this.guru[0].timeMs > 500) this.guru.shift()
+    if (this.measure(amps) && this.shares.length < 5) return null // the first moments of the guru's sound tell how loud its echo is
+    const first = Math.ceil(this.low / this.step), last = Math.floor(this.high / this.step)
+    let at = first
+    for (let i = first; i <= last; i++) if (amps[i] > amps[at]) at = i
+    const lower = Math.round(at / 2)
+    if (lower >= first) for (let i = lower - 1; i <= lower + 1; i++) if (amps[i] > amps[at] * .2 && amps[i] >= amps[i - 1] && amps[i] >= amps[i + 1]) { at = i; break }
+    const [l, m, h] = [amps[at - 1], amps[at], amps[at + 1]].map(v => Math.log(v + 1e-9)), hz = (at + (l - h) / (2 * (l - 2 * m + h) || 1)) * this.step
+    const around = []
+    for (let i = Math.round(50 / this.step); i <= 220 / this.step; i++) around.push(amps[at - i] || 0, amps[at + i] || 0)
+    const quiet = around.sort((a, b) => a - b)[around.length >> 1], made = this.made(at), same = note && Math.abs(1200 * Math.log2(hz / note)) < 70
+    let limit = 4 * this.share * made
+    if (same) { // on the same pitch the learner must be clearly louder than this very note has been so far
+      const now = Math.max(...this.guru.slice(-7).map(g => Math.max(g.amps[at], g.amps[at + 1], g.amps[at - 1])).slice(0, 1), 0), steady = this.guru.length > 6 && now > made * .7
+      if (!steady) { this.run = []; return null }
+      this.own.push(amps[at] / made); if (this.own.length > 40) this.own.shift()
+      if (this.own.length < 5) return null
+      limit = 1.8 * Math.min(...this.own) * made
+    }
+    const mine = amps[at] > Math.max(.002, limit) && amps[at] > quiet * 10, near = mine && this.run.length && Math.abs(1200 * Math.log2(hz / this.run[0].hz)) < 45
+    if (!near && this.run.length && ++this.missed <= 2) return null // the guru's words cover the note for a moment
+    if (!near) this.run = []
+    this.missed = 0
+    if (!mine) return null
+    this.run.push({timeMs, hz, amp: amps[at]})
+    if (this.run.length < 4 || timeMs - this.run[0].timeMs < this.spanMs || timeMs < this.rest) return null
+    return {hz, amp: amps[at]}
+  }
+  wrong(timeMs) { this.rest = timeMs + 1500; this.run = [] } // it stopped together with the guru
+  clear() { this.run = []; this.own = []; this.guru = [] }
 }
 // Has the learner finished speaking?
 export class Question {
-  constructor({quietMs = 900, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, from: null, last: null, after: 0}) }
+  constructor({quietMs = 750, waitMs = 7000, maxMs = 14000, started = false} = {}) { Object.assign(this, {quietMs, waitMs, maxMs, started, from: null, last: null, after: 0}) }
   push(timeMs, {p}) {
     this.from ??= timeMs; this.last ??= timeMs
     if (p > .5) { this.started = true; this.last = timeMs; if (timeMs - this.from > 300) this.after++ } // after: speech that went on once the guru was quiet

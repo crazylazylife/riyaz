@@ -5,26 +5,26 @@ import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHandler} from '../server.mjs'
-import {isFragment, plainRequest, actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
+import {spokenIn, isFragment, plainRequest, actionsFor, checkAnswer, clipSeconds, isEcho, isSinging} from '../src/doubts.mjs'
 import {LESSONS} from '../lessons/index.mjs'
 import {services} from '../src/setup.mjs'
 import {Steady} from '../web/posture.mjs'
-import {Over, Question, Talk, voice, wav} from '../web/talk.mjs'
+import {Join, Question, Talk, spectrum, voice, wav} from '../web/talk.mjs'
 
 const good = {face: true, flute: true, level: true, head: true, tilt: 20, below: -.1}
 const hold = (s, from, to, make) => { for (let t = from; t < to; t += 120) s.push(t, make(t)); return s }
-test('a position counts only after four steady seconds', () => {
-  const s = hold(new Steady(['flute', 'level', 'head']), 0, 3900, () => good)
+test('a position counts only after two steady seconds', () => {
+  const s = hold(new Steady(['flute', 'level', 'head']), 0, 1900, () => good)
   assert.equal(!!s.finished, false)
-  assert.ok(s.held(3900) > .9)
-  assert.equal(hold(s, 3900, 4300, () => good).finished, true)
+  assert.ok(s.held(1900) > .9)
+  assert.equal(hold(s, 1900, 2300, () => good).finished, true)
 })
 test('single bad frames are forgiven, a lasting fault or a moved flute starts the count again', () => {
   assert.equal(hold(new Steady(['level']), 0, 4400, t => t % 960 ? good : {...good, level: 'raise'}).finished, true)
-  const fault = hold(new Steady(['level']), 0, 6000, t => t > 2000 && t < 3000 ? {...good, level: 'raise'} : good)
+  const fault = hold(new Steady(['level']), 0, 4000, t => t > 1000 && t < 2400 ? {...good, level: 'raise'} : good)
   assert.equal(!!fault.finished, false); assert.equal(fault.restarts, 1); assert.deepEqual(fault.advice(), {key: 'raise'})
-  assert.equal(hold(fault, 6000, 7600, () => good).finished, true)
-  const moved = hold(new Steady(['level']), 0, 5000, t => t < 2000 ? good : {...good, tilt: 30})
+  assert.equal(hold(fault, 4000, 5200, () => good).finished, true)
+  const moved = hold(new Steady(['level']), 0, 2600, t => t < 1000 ? good : {...good, tilt: 30})
   assert.equal(!!moved.finished, false); assert.equal(moved.advice().key, 'moved')
   const often = hold(new Steady(['level']), 0, 12000, t => t % 360 ? good : {...good, level: 'raise'})
   assert.equal(!!often.finished, false, 'a third of the frames wrong is not a steady hold')
@@ -65,7 +65,7 @@ test('talking is noticed, and long notes, drones and humming are not, even when 
 test('a sentence ends after a pause, not at a comma, and silence is not speech', () => {
   const run = (q, loud) => { for (let t = 0; t < 20000; t += 32) { const end = q.push(t, {p: loud(t) ? .9 : .05}); if (end) return [end, t] } }
   const [end, at] = run(new Question(), t => t > 500 && t < 4000 && !(t > 2000 && t < 2700))
-  assert.equal(end, 'done'); assert.ok(at > 4800 && at < 5100, String(at))
+  assert.equal(end, 'done'); assert.ok(at > 4650 && at < 4900, String(at))
   assert.equal(run(new Question(), () => false)[0], 'nothing')
   assert.ok(run(new Question(), () => true)[1] < 14200)
 })
@@ -171,15 +171,39 @@ test('the guru learns its own echo, and a learner louder than it still gets thro
   const phones = new Talk(); run(phones, 2, false, 0)
   assert.ok(run(phones, .6, true, 0) > 0)
 })
+test('an echo the browser has nearly removed does not stop the learner from being heard', () => {
+  // This is what happened on a real laptop: the leftover echo never sounded like speech, so its loudness was never measured.
+  const t = new Talk()
+  for (let ms = 0; ms < 10000; ms += 32) assert.equal(t.push(ms, {p: .1, rms: .004, hz: null}, .15), false)
+  let at = null
+  for (let ms = 10000; ms < 11000 && !at; ms += 32) if (t.push(ms, {p: .95, rms: .05, hz: 180 * (1 + .15 * Math.sin(ms / 90))}, .15)) at = ms
+  assert.ok(at && at < 10600)
+})
 test('a note over the guru is noticed, and the guru alone is not', () => {
-  const o = new Over({low: 480, high: 1100})
-  let t = 0
-  const play = (ms, rms, out, note, hz = 523) => { let hit = null; for (let i = 0; i < ms; i += 60) { t += 60; hit = o.push(t, {hz, rms: typeof rms === 'function' ? rms(i) : rms}, {out: typeof out === 'function' ? out(i) : out, note}) || hit } return hit }
-  assert.equal(play(1800, .06, i => i < 100 ? .05 : i > 1600 ? .03 : .2, 523), null, 'its own note, with swell and fade')
-  assert.equal(play(1800, .06, .2, 523), null)
-  assert.ok(play(1200, .15, .2, 523), 'the learner joins in')
-  o.clear(); assert.ok(play(600, .1, .1, null), 'a held note while the guru speaks')
-  o.clear(); let n = 0; assert.equal(play(1500, .1, .1, null, 200), null, 'the voice of the guru')
+  const R = 48000, tone = (hz, amp, from = 0, to = 9) => t => t >= from && t < to ? amp * Math.sin(2 * Math.PI * hz * t) : 0
+  // A voice: many harmonics of a pitch that keeps moving.
+  let phase = 0
+  const talk = t => { phase += 2 * Math.PI * (210 + 45 * Math.sin(t * 9)) / R; return .06 * [1, .8, .6, .5, .3].reduce((s, a, k) => s + a * Math.sin((k + 1) * phase), 0) }
+  const run = (guru, learner, {leak = .3, note = null, seconds = 3} = {}) => {
+    const j = new Join({low: 388, high: 1163, rate: R}), out = new Float32Array(seconds * R).map((_, i) => guru(i / R)), mic = out.map((v, i) => (out[i - 900] || 0) * leak + learner(i / R))
+    for (let i = 0; i + 4096 <= out.length; i += 2048) { j.out(i / 48, spectrum(out.subarray(i, i + 4096))); const hit = j.push(i / 48, spectrum(mic.subarray(i, i + 4096)), note); if (hit) return {at: i / R, hz: hit.hz} }
+    return null
+  }
+  const none = () => 0, silent = () => 0
+  assert.equal(run(talk, none), null); assert.equal(run(talk, none, {leak: 1}), null)
+  const over = run(talk, tone(554, .08, 1.5)); assert.ok(over.at > 1.4 && over.at < 2.1); assert.ok(Math.abs(over.hz - 554) < 3)
+  assert.equal(run(tone(554, .3), none, {note: 554}), null, 'its own note')
+  assert.ok(run(tone(554, .3), tone(556, .25, 1.5), {note: 554}).at > 1.4, 'the learner joins in on the same note')
+  assert.ok(run(silent, tone(554, .05, .5)).at < 1.1, 'also when nobody is speaking')
+  assert.equal(run(silent, talk), null, 'talking is not a note')
+})
+test('the answer is in the language that was spoken', async () => {
+  for (const [text, code, locale] of [['मेरी आवाज़ नहीं आ रही', 'mr-IN', 'hi-IN'], ['আমার আওয়াজ আসছে না', 'bn-IN', 'bn-IN'], ['why is it only air', 'en-IN', 'en-IN'], ['why is it only air', null, 'en-IN'], ['ஏன்', 'ta-IN', null]]) assert.equal(spokenIn(text, code), locale, text)
+  const s = await start({question: 'सिर्फ़ हवा क्यों आ रही है', answer: 'होंठ थोड़े और पास लाइए।'})
+  const query = 'lesson=bansuri-hello-01&step=0&locale=en-IN&voice=kalpit_en_edtech&follow='
+  const r = await (await s.ask(clip(1), {query: query + 1})).json()
+  assert.equal(r.locale, 'hi-IN'); assert.ok(r.answer.speechUrl)
+  assert.equal((await s.ask(clip(1), {query: query + 0})).status, 503, 'with the setting off a Hindi answer in an English lesson is refused')
 })
 test('a fragment of the line being spoken is the guru, other words are not', async () => {
   assert.equal(isFragment('Close the.', 'Close the three holes nearest your mouth.'), true)
