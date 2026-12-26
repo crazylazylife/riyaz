@@ -87,3 +87,4 @@ function cropHands(canvas,model,hands,pair){
   const candidates=model.hands.detect(region).landmarks.map(h=>h.map(p=>[x+p.x*side,y+p.y*side]))
   return mergeFar(hands,pair,candidates)
 }
+export {guitarTracker} from './guitar.mjs'
