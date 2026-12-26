@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {CHECKS, Gate, Sight, closing, crossing, fingering, handOnFlute, posture} from '../web/posture.mjs'
+import {CHECKS, Gate, Sight, clearFaces, closing, crossing, fingering, handOnFlute, posture} from '../web/posture.mjs'
 import {Breaths, hear} from '../web/tone.mjs'
 
 const flute = [[400, 210], [80, 260]] // lips, far end
@@ -114,6 +114,15 @@ test('a lifted finger is missing, not badly placed', () => {
   assert.equal(closing(values, '111000', []), 'tips'); assert.equal(closing(values, '100000', []), true)
   assert.equal(closing(values, '111000', [null, true, true]), true); assert.equal(closing({parts: []}, '111000'), null)
 })
+test('a hand taken for a face is dropped, and a second person is not', () => {
+  const at = (...scores) => clearFaces(scores.map(score => ({categories: [{score}]}))).length
+  assert.deepEqual([at(.94, .54), at(.63, .98), at(.92, .85), at(.4), at()], [1, 1, 2, 1, 0])
+})
+test('losing sight is told apart from hands that are down or nobody there', () => {
+  const hand = y => Array.from({length: 21}, () => [500, y]), seen = {mouth: [400, 300], size: 100}
+  assert.deepEqual([posture({...seen, hands: [hand(310)]}).down, posture({...seen, hands: [hand(480)]}).down, posture({...seen, hands: []}).down], [false, true, true])
+  assert.deepEqual([posture({hands: [hand(300)]}).away, posture({hands: []}).away, posture({hands: []}).down], [false, true, null])
+})
 test('a direction needs most of the last moments, stays until put right, and is not nagged', () => {
   const s = new Sight(), v = holes => ({face: true, flute: true, nearSeen: true, level: true, holes}), wrong = [true, true, 'cover', null, null, null], right = [true, true, true, null, null, null]
   let t = 0
@@ -125,6 +134,9 @@ test('a direction needs most of the last moments, stays until put right, and is 
   run(() => v(wrong), 30)
   assert.equal(s.toSay(t), 'cover'); assert.equal(s.toSay(t + 3000), null); assert.equal(s.toSay(t + 13000), 'cover'); assert.equal(s.toSay(t + 60000), null)
   assert.equal(run(() => v(right), 30), null)
-  assert.equal(run(() => ({face: true, flute: null}), 30).key, 'flute')
+  assert.equal(run(() => ({face: true, flute: null, down: false}), 30), null, 'the line was lost while the hands are at the mouth: not the learner\'s fault')
+  assert.equal(run(() => ({face: true, flute: null, down: true}), 30).key, 'flute')
+  assert.equal(run(() => ({face: null, flute: null, down: null, away: false}), 30), null, 'the flute hides the face')
+  assert.equal(run(() => ({face: null, flute: null, down: null, away: true}), 30).key, 'face')
   assert.equal(s.fault(t, []), null, 'nothing is corrected while only listening')
 })

@@ -14,6 +14,18 @@ export class Sarvam {
   constructor({key, budget, send = fetch}) {
     Object.assign(this, {key, budget, send, stopped: null})
   }
+  // The same key under a tighter limit. If Sarvam refuses the key, it is refused for everyone.
+  spending(budget) {
+    const s = new Sarvam({key: this.key, budget, send: this.send}), shared = this
+    return Object.defineProperty(s, 'stopped', {get: () => shared.stopped, set: v => { shared.stopped = v }})
+  }
+  // An empty request is turned down before anything is billed: 403 for a wrong key, 400 for a working one.
+  async checkKey() {
+    const r = await this.send(BASE + '/text-to-speech', {method: 'POST', signal: AbortSignal.timeout(8000), headers: {'api-subscription-key': this.key, 'Content-Type': 'application/json'}, body: '{}'})
+    if (r.status === 401 || r.status === 403) return false
+    if (r.status === 400 || r.status === 422) return true
+    throw Error('Sarvam returned ' + r.status)
+  }
   ready(cost = 0) { return !!this.key && !this.stopped && this.budget.canSpend(cost) }
 
   async post(path, body, {estimate, kind, timeout, actual}) {

@@ -36,6 +36,11 @@ fieldset .options label{position:relative}fieldset .options input{position:absol
 fieldset span{display:block;margin-right:-2px;border-radius:0}
 fieldset :checked+span{background:var(--white);color:var(--ink)}fieldset :focus-visible+span{outline:3px solid var(--marigold);position:relative;z-index:1}
 
+#ownKey{margin-top:22px}#ownKey summary{cursor:pointer;min-height:44px;padding:10px 0;width:fit-content;text-decoration:underline;text-underline-offset:5px}
+#ownKey form{display:block;max-width:40em}#ownKey p{margin:0 0 12px}#ownKey label{display:block;padding-bottom:6px}#ownKey div{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+#ownKey input{font:inherit;flex:1 1 16em;min-width:0;min-height:46px;padding:10px 14px;border:2px solid var(--white);border-radius:3px;background:var(--white);color:var(--ink)}
+#ownKey button{min-height:46px;padding:10px 18px;border:2px solid var(--white);border-radius:3px;background:var(--red);color:var(--white);cursor:pointer}#ownKey button:hover{background:var(--deep)}
+
 /* Five folios of one garland */
 #lessons{flex:1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:20px;align-items:start}
 #lessons button{width:100%;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer}

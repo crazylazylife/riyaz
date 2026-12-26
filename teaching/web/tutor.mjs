@@ -85,6 +85,24 @@ $('choices').onsubmit = async e => {
   } else choice.saHz = null
   await showPath()
 }
+/* ---------- the learner's own Sarvam key: checked by the server, kept in a cookie this page cannot read ---------- */
+function showKey(own, text = own ? 'Your key is in use.' : '') {
+  $('key').parentElement.previousElementSibling.hidden = $('key').hidden = $('saveKey').hidden = own
+  $('dropKey').hidden = !own; $('keyNote').textContent = text
+}
+async function changeKey(options, text) {
+  $('saveKey').disabled = $('dropKey').disabled = true; $('keyNote').textContent = 'Checking…'
+  try {
+    const r = await fetch('/api/tutor/key', options), reply = await r.json()
+    if (!r.ok) throw Error(reply.error)
+    showKey(reply.own, text)
+  } catch (e) { $('keyNote').textContent = e instanceof TypeError ? 'The server could not be reached.' : e.message }
+  $('saveKey').disabled = $('dropKey').disabled = false; $('key').value = ''
+}
+$('keyForm').onsubmit = e => { e.preventDefault(); changeKey({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: $('key').value.trim()})}) }
+$('dropKey').onclick = () => changeKey({method: 'DELETE'}, 'Removed. The shared credits are used again.')
+get('/api/tutor/usage').then(({own}) => { showKey(own); if (own) $('ownKey').open = true }).catch(() => {})
+
 function screen(id) {
   for (const s of ['setup', 'path', 'lesson']) $(s).hidden = s !== id
   for (const b of ['where', 'prev', 'next', 'cam', 'ear']) $(b).hidden = id !== 'lesson'
@@ -109,11 +127,11 @@ $('ear').onclick = () => { if (idleTalk >= CROWD) { idleTalk = 0; return showEar
 
 async function showPath() {
   leave(); shut(); detour = null
-  let lessons, doubts
-  try { ({lessons, doubts, ui} = await get(`/api/tutor/lessons?instrument=${choice.instrument}&locale=${choice.locale}`)) } catch (e) { $('problem').textContent = e.message; return }
+  let lessons, doubts, limit
+  try { ({lessons, doubts, limit, ui} = await get(`/api/tutor/lessons?instrument=${choice.instrument}&locale=${choice.locale}`)) } catch (e) { $('problem').textContent = e.message; return }
   document.documentElement.lang = choice.locale
   course = lessons.map(l => l.lessonId)
-  $('hears').textContent = doubts ? ui.hearsYou : ''
+  $('hears').textContent = doubts ? ui.hearsYou : limit ? ui.limit : ''
   $('where').textContent = $('pathTitle').textContent = ui.lessons
   $('lessons').replaceChildren(...lessons.map((l, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), art = document.createElement('div'), words = document.createElement('div')
@@ -153,7 +171,7 @@ async function openLesson(id, step = 0, again = false) {
 }
 function otherLesson(delta) { detour = null; const id = course[course.indexOf(lesson.lessonId) + delta]; id ? openLesson(id) : showPath() }
 /* ---------- the learner's video, open from the first check to the last note ---------- */
-const sight = new Sight(), guide = {check: undefined, holes: null, items: [], playing: false, hz: null, tuned: -Infinity}
+const sight = new Sight(), guide = {check: undefined, holes: null, items: [], playing: false, hz: null, tuned: -Infinity, sounded: -Infinity}
 let frame = {n: 0, values: null}, watching = false
 const tips = () => lesson.checks || lesson.tips
 async function openSight() {
@@ -183,14 +201,15 @@ async function watch() {
     for (let n = 0; camera.hasVideo() && !$('lesson').hidden; n++) {
       const start = performance.now(), aiming = guide.holes && guide.items.length
       let shown = null
-      if (guide.hz && !isPlaying() && !isSpeaking()) { const {hz} = camera.listen(); if (hz && Math.abs(1200 * Math.log2(hz / guide.hz)) < 35) guide.tuned = start }
+      if (!isPlaying() && !isSpeaking()) { const {hz} = camera.listen(); if (hz) guide.sounded = start; if (hz && guide.hz && Math.abs(1200 * Math.log2(hz / guide.hz)) < 35) guide.tuned = start }
       const calibrate = guide.check === 'fingers' || !!(aiming && session.current.kind === 'show' && !isSpeaking() && !busy)
       const values = camera.look({calibrate, check: guide.check || (aiming && n % 4 === 0 ? 'lips' : undefined), holes: aiming ? guide.holes : null, direction: v => {
         if (v.roll?.request || v.roll?.saved) sight.clear() // turned on purpose
         else sight.push(start, v)
         const f = sight.fault(start, guide.items), tuned = start - guide.tuned < 500, good = tuned || !!guide.good
         // The right sound is better proof than the camera, so then no finger or lip is corrected.
-        shown = f && !(good && !['raise', 'lower', 'head'].includes(f.key)) ? f : null
+        // Any note at all means the flute is at the lips, whatever the camera has lost sight of.
+        shown = f && !(good && !['raise', 'lower', 'head'].includes(f.key)) && !(f.unseen && start - guide.sounded < 3000) ? f : null
         const text = shown ? ui['dir.' + shown.key].replace('{n}', shown.hole + 1) : good ? ui['dir.good'] : ''
         if (camera.canvas.getAttribute('aria-label') !== text) camera.canvas.setAttribute('aria-label', text)
         return {key: shown?.key, hole: shown?.hole, text, good: good && !shown, words: {roll: ui['dir.roll'], rollLift: ui['dir.rollLift'], rollBack: ui['dir.rollBack']}}
@@ -496,7 +515,7 @@ async function attend(spoken = false) {
     const r = await fetch('/api/tutor/ask?' + q, {method: 'POST', headers: {'Content-Type': 'audio/wav'}, body: clip, signal: AbortSignal.timeout(20000)})
     if (!r.ok) throw Error(r.status)
     reply = await r.json()
-  } catch { return gone() || goOn(ui.cannot) }
+  } catch (e) { return gone() || goOn(e.message === '402' ? ui.keyRefused : ui.cannot) }
   if (gone()) return
   if (own && reply.action === 'ignore') { echoes++; ears.ownVoice() }
   idleTalk = reply.action === 'ignore' && spoken && !reply.echo && !own ? idleTalk + 1 : 0

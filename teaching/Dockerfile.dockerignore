@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!setup.sh
+!prototype
+!app
+!contracts
+!teaching
+**/node_modules
+**/.env*
+**/.data
+**/.DS_Store
+prototype/vendor
+teaching/tests

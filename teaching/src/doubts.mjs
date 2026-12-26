@@ -67,11 +67,11 @@ export const isFragment = (text, line) => { const said = words(text), of = new S
 // Neither the sound nor the words are stored or logged.
 export class Doubts {
   constructor({sarvam, speech}) { Object.assign(this, {sarvam, speech, recent: []}) }
-  ready() { return this.sarvam.ready(1) }
+  ready(sarvam = this.sarvam) { return sarvam.ready(1) }
   // called: the learner pressed the button, so what follows is certainly meant for the guru.
-  async ask(clip, {lessonId, step, locale, voice, doing, called = false, own = false}) {
+  async ask(clip, {lessonId, step, locale, voice, doing, called = false, own = false, sarvam = this.sarvam}) {
     const lesson = LESSONS.find(l => l.id === lessonId), t = content(locale), line = ([, key]) => t[key.includes('.') ? key : lessonId + '.' + key]
-    const question = await this.sarvam.transcribe(clip, clipSeconds(clip)), ignore = {action: 'ignore', question: ''}
+    const question = await sarvam.transcribe(clip, clipSeconds(clip)), ignore = {action: 'ignore', question: ''}
     if (!question || isSinging(question)) return ignore
     const lines = lesson.steps.map(line), checks = lesson.checks ? Object.values(checkLines(locale)) : []
     if (isEcho(question, [...lines, ...checks, ...this.recent])) return {...ignore, echo: true}
@@ -81,7 +81,7 @@ export class Doubts {
     if (lesson.steps[step][3] === 'camera' && OPEN.test(question)) return {action: 'next_step', question, note: null} // the page opens it
     if (plain === 'check_again') return {action: plain, question, part: null}
     if (plain) return {action: plain, question, note: null}
-    const reply = await this.sarvam.chat([{role: 'system', content: `You are a warm, patient Indian music guru. An adult is in one of their very first ${lesson.instrument} lessons with you. Their hands are on the instrument, so the microphone is always open. You are given one thing that was just said in the room, turned into text. The text is sometimes misheard: only when the words make no sense as they stand, take the request about this lesson that they sound like. For example, "play the sounder gain" is play the sound again. A sentence that makes sense means what it says. It may begin with a few words of your own line, which the microphone caught: leave those out.
+    const reply = await sarvam.chat([{role: 'system', content: `You are a warm, patient Indian music guru. An adult is in one of their very first ${lesson.instrument} lessons with you. Their hands are on the instrument, so the microphone is always open. You are given one thing that was just said in the room, turned into text. The text is sometimes misheard: only when the words make no sense as they stand, take the request about this lesson that they sound like. For example, "play the sounder gain" is play the sound again. A sentence that makes sense means what it says. It may begin with a few words of your own line, which the microphone caught: leave those out.
 First decide whether it was meant for you. forGuru is true for anything a learner would say to their teacher in this lesson: a question, a request, a doubt, a difficulty, or being ready. forGuru is false for talk with someone else in the room, a phone call, television, muttering, counting, or a fragment without clear meaning. A single word such as again, next, stop or ready is a request to you. When it could be about this lesson, prefer true. Greetings, plans, meals, work, family and things around the house are for someone else, so forGuru is false even when they are full sentences or requests, such as closing a door, bringing something or sending a file. A joke, a trick or an unrelated question put to you is forGuru true with action answer.
 Then choose one action:
 ${able.map(a => `- ${a}: ${ACTIONS[a]}`).join('\n')}
@@ -107,6 +107,6 @@ Return JSON with meaning (what they want, in a few plain English words, after un
     if (problem) throw Error('answer rejected for ' + problem)
     const text = reply.answer.trim()
     this.recent = [text, ...this.recent].slice(0, 6)
-    return {action: 'answer', question, answer: {text, speechUrl: this.speech.register(text, locale, pickVoice(locale, voice))}}
+    return {action: 'answer', question, answer: {text, speechUrl: this.speech.register(text, locale, pickVoice(locale, voice), sarvam)}}
   }
 }

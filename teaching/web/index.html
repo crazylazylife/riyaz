@@ -31,6 +31,15 @@
       <button class="primary">Begin</button>
     </div>
   </form>
+  <details id="ownKey">
+    <summary>Use your own Sarvam key</summary>
+    <form id="keyForm">
+      <p>Optional. Everyone here shares a small number of credits each day. With your own key the guru uses your credits instead, about half a credit for each spoken answer. The key is kept in this browser for up to 12 hours. It passes through our server to reach Sarvam, and we do not save it.</p>
+      <label for="key">Sarvam API key</label>
+      <div><input id="key" type="password" autocomplete="off" spellcheck="false" required><button id="saveKey">Use this key</button><button type="button" id="dropKey" hidden>Remove key</button></div>
+      <p id="keyNote" role="status"></p>
+    </form>
+  </details>
 </main>
 
 <main id="path" hidden><h1 id="pathTitle"></h1><p id="hears"></p><ol id="lessons"></ol></main>

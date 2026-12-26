@@ -25,7 +25,27 @@ npm run prepare-content -- translate ta-IN te-IN
 npm run prepare-content -- render hi-IN --lesson bansuri-sa-01
 ```
 
-Audition the voices before choosing defaults in src/voices.mjs. Have a speaker of each language review its lessons, including the hand-written Hindi and Bengali. A deployment starts empty, so copy the data folder or render there. A deployed copy has its own ledger, so split the limit between them.
+Audition the voices before choosing defaults in src/voices.mjs. Have a speaker of each language review its lessons, including the hand-written Hindi and Bengali. `npm run prepare-content -- bundle` copies the lesson lines already bought into voices/, which ships with the app, so they cost nothing there. A deployed copy has its own ledger, so split the limit between them.
+
+## Public link on Railway
+
+teaching/Dockerfile builds the whole app from the repository root. RIYAZ_PUBLIC=1 is set there and lowers the limits. Nothing is deployed yet.
+
+1. On the Hobby plan, make a project from this GitHub repository, branch main, with the root folder left as it is.
+2. Under Variables add `RAILWAY_DOCKERFILE_PATH` = `teaching/Dockerfile` and `SARVAM_API_KEY`. Type the key there yourself. Never commit it.
+3. Attach a volume at `/data`. It keeps the ledger. Without a volume the shared key is not used at all, because each restart would forget what was spent.
+4. Under Networking, generate a domain. The page is at /tutorial/. The camera and microphone need its https address.
+5. Set a spending limit in Railway's usage settings.
+
+| Limit on the public link | Default | Variable |
+|---|---|---|
+| All visitors, in total | 200 credits | SARVAM_BUDGET_CREDITS |
+| All visitors, per day | 40 credits | SARVAM_DAILY_CREDITS |
+| One visitor, per day | 8 credits | SARVAM_VISITOR_CREDITS |
+
+A visitor is known by network address (Railway's X-Real-IP), so people on one network share the 8. The count is in memory and starts again on a restart. We have not confirmed that the address cannot be faked, so the daily and total limits are the real protection. When credits run out, lessons go on with text and the bundled lines.
+
+Visitors can use their own Sarvam key, from the first page. The server checks it with an empty request, which Sarvam refuses before billing, and gives it back as a cookie that page scripts cannot read, for 12 hours. It is sent to this server with each request and used for that request only. It is never logged or written to disk, and neither is speech bought with it. Nothing is charged to our ledger.
 
 ## Who does what
 
@@ -60,6 +80,7 @@ Once the camera is open in a flute lesson it stays open, through every step and 
 
 - Sight in web/posture.mjs picks one direction at a time. Most of the last 1.8 seconds must agree, and it stays until put right.
 - Hole directions follow the vision module's findings: lifts are read well, covered holes often are not. An unknown hole is never corrected, and a lifted finger is not called badly placed. When the right note sounds, fingers and lips are not corrected.
+- "Face the camera" and "Bring the flute to this line" need proof: nobody in view, or hands clearly away from the mouth. A hand at the far end of the flute is often found as a second, weaker face, which used to stop all measuring. clearFaces drops it. On 113 frames of one learner's recording the flute was then found in 75 instead of 16, and the false prompts while holding and blowing went from 51 frames to none.
 - If the arrow is not enough, the guru says the matching line, at most twice in a step and not within 12 seconds of the last one.
 - These are estimates to guide the learner. They never decide whether a note passes, and never reach the coach. visionVerified stays false.
 
@@ -104,7 +125,8 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz,
 | POST /api/tutor/coach?voice= | Same message in every language that has lessons |
 | GET /api/tutor/languages, /lessons, /lessons/{id} | Languages, lesson list, one lesson. saHz is required for graded flute lessons |
 | POST /api/tutor/ask?lesson=&step=&locale=&voice=&doing=&called= | Speech as a 16 kHz mono WAV, up to 20 seconds. Returns an action (or ignore), the words heard, and an answer, note or part when the action has one |
-| GET /api/tutor/usage | Credits spent and left today |
+| POST, DELETE /api/tutor/key | Check and use a visitor's own Sarvam key, or remove it |
+| GET /api/tutor/usage | Credits spent and left today. On the public link only whether Sarvam is on |
 
 ## Not yet verified
 

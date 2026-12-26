@@ -4,7 +4,7 @@
 // Lip and finger limits were set from one experienced player's clip (151 frames, 26 Dec 2026), not from learners.
 // There the line sat 0.13 face widths above the mouth point (middle 90%: 0.18 above to 0.01 above) and crossed
 // the near index finger 0.8 joints from its tip. Widen or narrow them when labelled learner footage exists.
-export const LIMITS = {rise: 14, drop: 38, roll: 14, lipAbove: -.24, lipBelow: .08}
+export const LIMITS = {rise: 14, drop: 38, roll: 14, lipAbove: -.24, lipBelow: .08, handsUp: .75}
 const HANDS_MEET = .56 // between holes 3 and 4, as a share of the way from lips to far end
 const degrees = (a, b) => Math.atan2(b[1] - a[1], Math.abs(b[0] - a[0])) * 180 / Math.PI
 
@@ -34,9 +34,19 @@ export function handOnFlute(hand, pair, place = 'near') {
   return {parts, crossings: at, verdict: seen.length < 2 ? null : seen.find(v => v !== true) || true}
 }
 
+// A hand on the far end of the flute is often taken for a second, much weaker face, and with two faces nothing is measured.
+// In a learner's recording (26 Dec 2026) the face scored 0.90 to 0.98 and the hand 0.35 to 0.63. A second person scores like the first and stays.
+export function clearFaces(found) {
+  const score = d => d.categories?.[0]?.score ?? 1, best = Math.max(...found.map(score))
+  return found.filter(d => score(d) > best - .25)
+}
+
 // Every item is true, the name of a correction, or null when it cannot be seen.
 export function posture({hands = [], mouth, size, eyes}, pair) {
-  const out = {face: mouth ? true : null, nearSeen: null, farSeen: null, head: null, flute: null, level: null, lips: null, near: null, far: null, parts: []}
+  // Losing sight of something does not mean the learner has it wrong. A flute across the mouth hides the face, and lifted
+  // fingers hide the flute. So these say what was really seen: nobody there, or a face whose hands are not up at the mouth.
+  const top = hand => Math.min(...[8, 12, 16].map(i => hand[i][1]))
+  const out = {away: !mouth && !hands.length, down: mouth ? !hands.some(h => top(h) < mouth[1] + size * LIMITS.handsUp) : null, face: mouth ? true : null, nearSeen: null, farSeen: null, head: null, flute: null, level: null, lips: null, near: null, far: null, parts: []}
   if (eyes) out.head = Math.abs(degrees(...eyes)) <= LIMITS.roll ? true : 'head'
   if (mouth && hands.length === 2) out.nearSeen = out.farSeen = true
   if (!mouth || !pair) return out
@@ -178,7 +188,8 @@ export class Sight {
     if (!items.length || this.seen.length < this.frames) return null
     const same = (key, hole) => this.now?.key === key && this.now.hole === hole
     const share = k => this.seen.filter(s => s.values[k] === true).length / this.seen.length
-    for (const [k, key] of [['face', 'face'], ['flute', 'flute'], ['nearSeen', 'hands']]) if (share(k) < (same(key) ? .5 : .25)) return {key, unseen: true}
+    // Told only with proof: nobody in view, or hands that are clearly not at the mouth. Otherwise the camera has lost sight, and that is not the learner's fault.
+    for (const [k, key, proof] of [['face', 'face', 'away'], ['flute', 'flute', 'down'], ['nearSeen', 'hands']]) if (share(k) < (same(key) ? .5 : .25)) return !proof || share(proof) >= (same(key) ? .35 : .6) ? {key, unseen: true} : null
     for (const item of items) for (const hole of item === 'holes' ? [0, 1, 2, 3, 4, 5] : [undefined]) {
       const known = this.seen.map(s => hole === undefined ? s.values[item] : s.values.holes?.[hole]).filter(v => v !== null && v !== undefined)
       if (known.length < this.frames) continue

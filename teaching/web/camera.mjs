@@ -1,7 +1,7 @@
 // Opens the camera and microphone for posture checks. Frames are read in this tab and dropped: nothing is stored or sent.
 // Measuring belongs to prototype/vision.mjs. This file only feeds it and draws the learner's mirror.
 import {hear} from './tone.mjs'
-import {closing, fingering, posture} from './posture.mjs'
+import {clearFaces, closing, fingering, posture} from './posture.mjs'
 import {direct as arrows} from './directions.mjs'
 
 let savedAt = -Infinity
@@ -29,7 +29,7 @@ export async function open({sight = true} = {}) {
   await Promise.all([video?.play(), audio.resume()])
   if (!sight) return
   // Without the models the microphone still works, so sound steps can be confirmed.
-  try { tools = await import('./vision/vision.mjs'); const loaded = await tools.load(); if (mine === opening) models = loaded } catch (e) { console.warn('Camera checks unavailable. Run setup.sh at the root.', e) }
+  try { tools = await import('./vision/vision.mjs'); const loaded = await tools.load(); if (mine === opening) models = {...loaded, face: {detect: c => ({detections: clearFaces(loaded.face.detect(c).detections)})}} } catch (e) { console.warn('Camera checks unavailable. Run setup.sh at the root.', e) }
 }
 export function close() {
   scan = undefined

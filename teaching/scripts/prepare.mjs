@@ -1,5 +1,6 @@
 // Batch work that spends credits. Prints an estimate unless --spend is given.
-import {writeFileSync} from 'node:fs'
+import {copyFileSync, existsSync, mkdirSync, writeFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {content, hasContent, spokenLines} from '../lessons/index.mjs'
 import {loadEnv, services} from '../src/setup.mjs'
 import {WRITER_MODEL, ttsCost} from '../src/sarvam.mjs'
@@ -9,7 +10,8 @@ const USAGE = `Usage: npm run prepare-content -- <command> [options]
   estimate                                   cost to speak every fixed line, per language
   audition  [locale ...] [--spend]           one greeting in every listed voice
   translate <locale ...> [--spend]           write lesson files with sarvam-105b, for human review
-  render    <locale ...> [--lesson id] [--voice id] [--spend]   buy speech ahead of a demo`
+  render    <locale ...> [--lesson id] [--voice id] [--spend]   buy speech ahead of a demo
+  bundle                                     copy bought lesson lines into voices/, to ship with the app`
 const args = process.argv.slice(2)
 const spend = args.includes('--spend')
 const option = name => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1] }
@@ -81,5 +83,13 @@ try {
     else for (const l of todo) await translate(l)
   } else if (command === 'render' && locales.length) {
     await buy(locales.flatMap(l => spokenLines(l, lesson).map(text => ({text, locale: l, voice: pickVoice(l, voiceArg)}))))
+  } else if (command === 'bundle') {
+    // Only our own fixed lesson lines. Answers to what someone asked stay out.
+    mkdirSync(speech.bundled, {recursive: true})
+    for (const l of Object.keys(VOICES).filter(hasContent)) for (const voice of VOICES[l].voices) {
+      const lines = spokenLines(l), ids = lines.map(t => speech.id(t, l, voice)).filter(id => speech.find(id))
+      for (const id of ids) if (existsSync(speech.file(id))) copyFileSync(speech.file(id), join(speech.bundled, id + '.mp3'))
+      if (ids.length) console.log(`${voice}: ${ids.length} of ${lines.length} lines in voices/`)
+    }
   } else console.log(USAGE)
 } catch (e) { console.error(e.message); process.exitCode = 1 }

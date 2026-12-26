@@ -190,5 +190,7 @@
   "ui.camOn": "Camera: on",
   "ui.camOff": "Camera: off",
   "ui.earRest": "Listening: resting, tap to resume",
-  "ui.tracking": "Follow the marks on your video. Filled circles are closed holes."
+  "ui.tracking": "Follow the marks on your video. Filled circles are closed holes.",
+  "ui.limit": "The guru's voice is limited right now, because today's shared Sarvam credits are used up. The lessons still work. To hear and ask more, add your own Sarvam key on the first page.",
+  "ui.keyRefused": "Your Sarvam key was refused or has no credits left. You can change it on the first page."
 }

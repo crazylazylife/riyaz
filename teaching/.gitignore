@@ -1,3 +1,5 @@
 .data/
 # Openly licensed lesson pictures, never learner media. Credits are in README.md.
 !web/art/*
+# The guru's own lesson lines, bought from Sarvam Bulbul. Never learner recordings or answers to them.
+!voices/*.mp3
