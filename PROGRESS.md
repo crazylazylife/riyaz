@@ -76,3 +76,17 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 26/12/2026, 14:29:50 IST · **teaching / review** — Pushed codex/teaching at d7a3fb0 to GitHub. No pull request opened. Ready for integration to merge into main.
 
 - 26/12/2026, 14:32:25 IST · **vision / done** — Integrated vision 893dea2 and teaching d7a3fb0 at b14a067. Milestone workflow and integrated start command at 011669f. Fresh setup, 17 root and 26 teaching tests passed. Chrome detected both hands and flute from a test frame, graded simulated bansuri and guitar pitches, returned fallback cues and allowed continuation after denied permissions. No live Sarvam call or physical device test. Next milestone owners push immediately and hand off for tested main integration.
+
+- 26/12/2026, 14:37:08 IST · **vision / active** — Conditional roll calibration and lower-lip localisation in vision. Existing tutorial only.
+
+- 26/12/2026, 14:37:36 IST · **teaching / active** — Owner authorised integration to connect calibration and lip checks to existing camera and prompt text. No layout changes.
+
+- 26/12/2026, 14:38:15 IST · **teaching / active** — Adding a steady 3-5 s hold to confirm posture, and spoken doubts that interrupt the guru. teaching/ only, contract unchanged.
+
+- 26/12/2026, 14:40:05 IST · **vision / blocked** — Boundary assertion expected no request at 900 ms, which is the inclusive prompt threshold. Correcting test and rerunning before publication.
+
+- 26/12/2026, 14:41:01 IST · **vision / review** — Pushed a50b238. Boundary and inactive flag checks fixed. 19 tests pass. Five replays, three optional requests, zero real scans, synthetic save passed. Next integrate tutorial and verify on webcam.
+
+- 26/12/2026, 14:41:04 IST · **teaching / review** — Pushed a16d0f7. Existing tutorial note and checks wired in three languages. 19 root and 26 teaching tests pass. Ready for main smoke tests.
+
+- 26/12/2026, 14:41:36 IST · **vision / done** — Tested merge 5565fce with fresh setup, 19 root and 26 teaching tests. Chrome passed camera lower lip, both hands, simulated flute and guitar pitch, denied permissions and no-key fallback. Next validate physical moustache and real six-hole roll. No seal grading.
