@@ -64,3 +64,9 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 26/12/2026, 13:27:50 IST · **teaching / review** — Replaced the drawn player at 9d1f270 with an openly licensed photo (CC BY-SA 4.0, credited on screen and in teaching/README.md). teaching/.gitignore allows web/art/*.jpg only, for lesson pictures, never learner media. Slope limit is now 38 degrees so copying the photo passes. 26 module tests pass. Not pushed.
 
 - 26/12/2026, 13:30:16 IST · **vision / review** — At a1f4842, load/analyse/read/track unchanged. Teaching 9d1f270 posture on matched seated replay saw two wrists in 79 → 106 of 106 shaft frames and read far crossings with both wrists in 53 → 95. Mean estimated line error 4.6 → 2.5 px on 14 samples. Angled excluded 150/150. Root 14 and teaching 26 tests pass. Teaching owner can merge this vision commit into codex/teaching for /tutorial/ and check webcam latency and lifted fingers. No UI or grading changes.
+
+- 26/12/2026, 14:15:33 IST · **vision / active** — Stabilising six projected holes and measuring raised fingers and apparent coverage across five clips. Vision and tests only.
+
+- 26/12/2026, 14:17:31 IST · **teaching / review** — Lesson 1 hold, lips and blow steps now use a posed 3D guru (Rocketbox, MIT, drawn with three.js) instead of a photo. Commit d7a3fb0, local only. Run npm install in teaching/ after merging. Contract unchanged. 26 module and 12 root tests pass.
+
+- 26/12/2026, 14:24:58 IST · **vision / review** — At 1c14ebb, five matched replays (510 samples) reduced mean playing slot movement from 4.15 to 1.94 px. Visual far-hand checks found 28/33 lifts and 10/32 contacts. Local track().raised uses true for lifted, false for apparent contact, null for unknown. No UI, contract or grading changes. Root 17 and teaching 26 tests pass. Next dependency is independent labelled frontal holds and a teaching branch sync. Keep visionVerified false.
