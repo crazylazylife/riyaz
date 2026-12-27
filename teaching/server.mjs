@@ -7,7 +7,7 @@ import {fileReply} from './src/files.mjs'
 import {loadEnv, services} from './src/setup.mjs'
 import {validAttempt, validTutorAttempt} from './src/validate.mjs'
 import {keyCookie, validKey} from './src/visitors.mjs'
-import {VOICES, pickVoice} from './src/voices.mjs'
+import {VOICES, isBeta, pickVoice} from './src/voices.mjs'
 
 const path = p => fileURLToPath(new URL(p, import.meta.url))
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
@@ -98,7 +98,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       return res.end(audio)
     }
     if (url.pathname === '/api/tutor/languages') {
-      return json(Object.entries(VOICES).filter(([l]) => hasContent(l)).map(([l, v]) => ({locale: l, label: v.label, voices: v.voices})))
+      return json(Object.entries(VOICES).filter(([l]) => hasContent(l)).map(([l, v]) => ({locale: l, label: v.label, voices: v.voices, beta: isBeta(l)})))
     }
     if (url.pathname === '/api/tutor/lessons') {
       const instrument = q.get('instrument')

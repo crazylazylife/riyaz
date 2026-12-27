@@ -80,6 +80,16 @@ Limits in web/posture.mjs come from one experienced player's clip and were tried
 - web/keys.mjs lists 25 flute keys, long and short flutes, C sharp included. "Find it by listening" names the key from the learner's Sa. In the Sa lesson, two steady notes 30 to 145 cents from the chosen key make the guru adopt the flute's own Sa and say so.
 - Bengali lines and all spoken answers use a livelier delivery (temperature 0.8). Fixed English and Hindi lesson lines keep 0.5, so lines already bought are not bought again.
 
+## Languages
+
+English, Hindi and Bengali are hand-written. Marathi, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada and Malayalam were added on 27 Dec 2026 and are marked **beta** on the page, because no speaker has reviewed them.
+
+- src/translate.mjs writes the lines with sarvam-105b-conversations and the lesson titles with Sarvam Translate (mayura:v1). Most titles were then rewritten by hand because they came back half in English. Checks refuse a line with a lost {slot}, a changed guitar note, a leaked foreign word, the wrong script or a missing sentence. Only refused lines are asked for again.
+- The checks cannot catch a wrong meaning. We read the first flute lesson and the finger and string directions of the others, and corrected what was wrong by hand, for example "breathe in" for "blow", and the wrong finger in Telugu. The remaining lines have only passed the checks.
+- Speech for the first flute lesson is bought and ships in voices/. Other lines are bought when first played.
+- Sarvam sometimes takes short Hindi for Marathi, so a Marathi reply is given only in a Marathi lesson.
+- To take a language out of beta, have a speaker review lessons/locales/, then change isBeta in src/voices.mjs.
+
 ## Guitar lesson
 
 The first guitar lesson covers the parts, the hold, tuning the thinnest string, one pluck and five plucks. It uses the vision module's guitarTracker to see two hands apart, one at the neck and one at the strings, and marks the finger to use in later lessons. It does not see the neck, strings or frets, so notes and tuning are judged by sound only.
@@ -105,7 +115,7 @@ The learner's hands are on the instrument, so the guru listens whenever a lesson
 - web/ears.mjs opens a second, echo-cancelled microphone. [Silero VAD](https://github.com/snakers4/silero-vad) (MIT licence, from the @ricky0123/vad-web package, run with onnxruntime-web) finds speech in the browser. web/talk.mjs adds a pitch check, because the model alone mistakes long low flute notes and humming for speech. If the model cannot load, the pitch check works alone.
 - The learner can speak or play over the guru. web/talk.mjs measures how much of the guru's own sound comes back into the microphone, and takes only what is louder for the learner. The guru goes quiet at once and carries on if it was mistaken. Speech that stops together with the guru and repeats its line is treated as its own echo.
 - A note played over the guru is found by comparing the microphone's spectrum with the guru's own sound (Join in web/talk.mjs). It is taken after about half a second, without pausing the guru first. In simulated rooms with 12 real voice lines and a real flute tone there were no false alarms. A normal note was heard in 12 of 12 at low and moderate echo, but in 4 of 12 with very loud speakers. Headphones avoid this.
-- The answer comes in the language the learner spoke: English, Hindi or Bengali. Lessons stay in the language chosen under Settings unless the learner asks to change it. Settings can turn this off.
+- The answer comes in the language the learner spoke: any language that has lessons. Lessons stay in the language chosen under Settings unless the learner asks to change it. Settings can turn this off.
 - Sarvam's streaming speech recognition has its own voice detection, but it would need the open microphone sent to it all the time. Here only clips with speech leave the browser, after the page has said so.
 - A clip goes to Sarvam speech recognition (saaras:v4), and the words go to sarvam-105b-conversations with this lesson's notes. It returns an action, and the page carries it out. We do not store or log the clip or the words. A spoken answer is cached like any other line.
 - The guru never judges the hold or sound in an answer, because it cannot see or hear them there. A request to check the hold runs the camera check. From a later flute lesson the learner is taken to that check and brought back afterwards.

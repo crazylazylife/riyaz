@@ -198,7 +198,8 @@ test('a note over the guru is noticed, and the guru alone is not', () => {
   assert.equal(run(silent, talk), null, 'talking is not a note')
 })
 test('the answer is in the language that was spoken', async () => {
-  for (const [text, code, locale] of [['मेरी आवाज़ नहीं आ रही', 'mr-IN', 'hi-IN'], ['আমার আওয়াজ আসছে না', 'bn-IN', 'bn-IN'], ['why is it only air', 'en-IN', 'en-IN'], ['why is it only air', null, 'en-IN'], ['ஏன்', 'ta-IN', null]]) assert.equal(spokenIn(text, code), locale, text)
+  for (const [text, code, locale] of [['मेरी आवाज़ नहीं आ रही', 'mr-IN', 'hi-IN'], ['আমার আওয়াজ আসছে না', 'bn-IN', 'bn-IN'], ['why is it only air', 'en-IN', 'en-IN'], ['why is it only air', null, 'en-IN'], ['ஏன்', 'ta-IN', 'ta-IN'], ['ಯಾಕೆ', null, 'kn-IN']]) assert.equal(spokenIn(text, code, 'en-IN'), locale, text)
+  assert.equal(spokenIn('आवाज येत नाही', 'mr-IN', 'mr-IN'), 'mr-IN', 'Marathi counts in a Marathi lesson')
   const s = await start({question: 'सिर्फ़ हवा क्यों आ रही है', answer: 'होंठ थोड़े और पास लाइए।'})
   const query = 'lesson=bansuri-hello-01&step=0&locale=en-IN&voice=kalpit_en_edtech&follow='
   const r = await (await s.ask(clip(1), {query: query + 1})).json()

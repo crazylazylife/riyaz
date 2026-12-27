@@ -2,7 +2,7 @@ import {BudgetError} from './budget.mjs'
 
 const BASE = 'https://api.sarvam.ai'
 // Published pay-as-you-go prices, read 26 Dec 2026. Reasoning tokens bill as output.
-export const PRICE = {ttsPerChar: 2 / 1000, sttPerSecond: 0.49 / 60, inputToken: 10 / 1e6, outputToken: 25 / 1e6}
+export const PRICE = {ttsPerChar: 2 / 1000, sttPerSecond: 0.49 / 60, translatePerChar: 2 / 1000, inputToken: 10 / 1e6, outputToken: 25 / 1e6}
 export const TTS_MODEL = 'bulbul:v4-flash'
 export const COACH_MODEL = 'sarvam-105b-conversations'
 export const WRITER_MODEL = 'sarvam-105b'
@@ -66,6 +66,13 @@ export class Sarvam {
     for (const [k, v] of Object.entries({model: EAR_MODEL, mode: 'transcribe', language_code: 'unknown', keyterms: JSON.stringify(['bansuri', 'riyaz', 'Sa', 'Re', 'Ga', 'guitar', 'fret'])})) form.append(k, v)
     const {transcript, language_code} = await this.post('/speech-to-text', form, {estimate: Math.ceil(seconds) * PRICE.sttPerSecond, kind: 'listening', timeout: 9000})
     return {text: (transcript || '').trim().slice(0, 500), locale: language_code || null}
+  }
+
+  async translate(text, locale) {
+    const {translated_text} = await this.post('/translate', {
+      input: text, source_language_code: 'en-IN', target_language_code: locale, model: 'mayura:v1', mode: 'modern-colloquial', output_script: 'fully-native'
+    }, {estimate: [...text].length * PRICE.translatePerChar, kind: 'translate', timeout: 15000})
+    return (translated_text || '').trim()
   }
 
   async chat(messages, {model, maxTokens, temperature, schema, kind, timeout}) {

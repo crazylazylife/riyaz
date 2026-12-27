@@ -42,17 +42,19 @@ $('artBansuri').append(flute()); $('artGuitar').append(guitar())
 function radios(field, name, options, picked, change) {
   const box = document.createElement('div')
   box.className = 'options'
-  for (const [value, text] of options) {
+  for (const [value, text, mark] of options) {
     const label = document.createElement('label'), input = document.createElement('input'), span = document.createElement('span')
     Object.assign(input, {type: 'radio', name, value, checked: value === picked}); span.textContent = text
+    if (mark) span.append(Object.assign(document.createElement('small'), {textContent: mark}))
     input.onchange = () => change(value)
     label.append(input, span); box.append(label)
   }
   field.querySelector('.options')?.remove()
-  field.append(box)
+  field.querySelector('legend').after(box)
 }
 function chooseLanguage(locale) {
-  const {voices} = languages.find(l => l.locale === locale), kept = choice.voices[locale]
+  const {voices, beta} = languages.find(l => l.locale === locale), kept = choice.voices[locale]
+  $('beta').hidden = !beta
   Object.assign(choice, {locale, voice: voices.includes(kept) ? kept : voices[0]})
   radios($('voices'), 'voice', voices.map(v => [v, v[0].toUpperCase() + v.slice(1, v.indexOf('_'))]), choice.voice, v => { choice.voice = choice.voices[locale] = v })
 }
@@ -590,7 +592,7 @@ async function act({action, question, note, part, answer, locale}) {
   const simple = {
     repeat: () => showStep(), next_step: () => waiting ? open() : move(1), previous_step: () => move(-1),
     next_lesson: () => otherLesson(1), previous_lesson: () => otherLesson(-1), check_again: () => checkAgain(part),
-    change_language: async () => { leave(); chooseLanguage(locale); radios($('languages'), 'locale', languages.map(l => [l.locale, l.label]), locale, chooseLanguage); keep(); await loadCourse(); openLesson(lesson.lessonId, session.step) },
+    change_language: async () => { leave(); chooseLanguage(locale); radios($('languages'), 'locale', languages.map(l => [l.locale, l.label, l.beta && 'beta']), locale, chooseLanguage); keep(); await loadCourse(); openLesson(lesson.lessonId, session.step) },
     resume: () => waiting ? open() : session.playing ? begin() : showStep(before || paused),
     pause: () => { leave(); told = before; paused = true; $('note').textContent = ui.paused; controls([ui.continue, () => session.playing ? begin() : showStep(before), true]) }
   }[action]
@@ -797,6 +799,6 @@ async function finishTurn(pass, measured) {
 
 try {
   languages = await get('/api/tutor/languages')
-  radios($('languages'), 'locale', languages.map(l => [l.locale, l.label]), choice.locale, chooseLanguage)
+  radios($('languages'), 'locale', languages.map(l => [l.locale, l.label, l.beta && 'beta']), choice.locale, chooseLanguage)
   chooseLanguage(choice.locale)
 } catch { $('problem').textContent = 'The tutorial server is not reachable. Start it and reload.' }

@@ -45,7 +45,8 @@ export function actionsFor(lesson, step) {
 }
 // Singing the notes is part of the lesson, not talk.
 const SUNG = /^(sa+|re+|ga+|a+h*|h?m+|la+|सा+|रे+|गा*|आ+|सारेगा|সা+|রে+|গা*|আ+)$/iu
-export const isSinging = text => { const w = words(text); return w.length > 0 && w.every(x => SUNG.test(x)) }
+const NOTES = new Set(Object.keys(VOICES).filter(hasContent).flatMap(l => ['Sa', 'Re', 'Ga'].map(n => content(l)['note.' + n].toLowerCase())))
+export const isSinging = text => { const w = words(text); return w.length > 0 && w.every(x => SUNG.test(x) || NOTES.has(x)) }
 
 const LANGUAGES = Object.keys(VOICES).filter(hasContent)
 const PROMISE = /\b(I am|I'm|I will|I'll|I can|let me|shall I)\b[^.?!]{0,25}\bplay(ing)?\b|बजा(ता|ती|ते|ऊँ|ऊं|ऊँगा|ऊँगी) |सुना(ता|ती|ते) (हूँ|हूं|हैं)|(বাজাচ্ছি|শোনাচ্ছি|বাজিয়ে শোনাই)/i
@@ -67,10 +68,11 @@ export const plainRequest = (text, able) => { const t = text.toLowerCase().repla
 export const isFragment = (text, line) => { const said = words(text), of = new Set(words(line)); return said.length > 0 && said.filter(w => of.has(w)).length >= said.length * .6 }
 
 // The language someone spoke, out of those that have lessons. A short clip is sometimes taken for a neighbour (Marathi for Hindi, Assamese
-// for Bengali), so the script decides when the code is not one of ours. Null when it cannot be told.
-export function spokenIn(text, code) {
+// for Bengali), so Marathi counts only in a Marathi lesson, and the script decides when the code is not one of ours. Null when it cannot be told.
+export function spokenIn(text, code, lesson) {
+  if (code === 'mr-IN' && lesson !== 'mr-IN') code = 'hi-IN'
   if (code && hasContent(code) && inScript(text, code)) return code
-  return ['hi-IN', 'bn-IN', 'en-IN'].find(l => inScript(text, l)) || null
+  return ['hi-IN', 'bn-IN', 'en-IN', ...LANGUAGES].find(l => hasContent(l) && inScript(text, l)) || null
 }
 
 // Neither the sound nor the words are stored or logged.
@@ -86,7 +88,7 @@ export class Doubts {
     if (isEcho(question, [...lines, ...checks, ...this.recent])) return {...ignore, echo: true}
     // own: the sound stopped the moment the guru did. A few words from the line being spoken are then the guru's, not the learner's.
     if (own && isFragment(question, lines[step])) return {...ignore, echo: true}
-    const back = (follow && spokenIn(question, code)) || locale // the language to answer in
+    const back = (follow && spokenIn(question, code, locale)) || locale // the language to answer in
     const {language, script} = VOICES[back], able = actionsFor(lesson, step), notes = [...new Set(lesson.notes)], plain = plainRequest(question, able)
     if (lesson.steps[step][3] === 'camera' && OPEN.test(question)) return {action: 'next_step', question, note: null} // the page opens it
     if (plain === 'check_again') return {action: plain, question, part: null}

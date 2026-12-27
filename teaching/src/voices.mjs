@@ -13,6 +13,8 @@ export const VOICES = {
   'pa-IN': {language: 'Punjabi', script: 'Gurmukhi', label: 'ਪੰਜਾਬੀ', voices: ['harpreet_pa_narration', 'anand_pa_conversation']},
   'od-IN': {language: 'Odia', script: 'Oriya', label: 'ଓଡ଼ିଆ', voices: ['jyotirmayee_or_edtech', 'debasish_or_narration']}
 }
+// Translated by Sarvam's models and not yet reviewed by a speaker. The page marks them as beta.
+export const isBeta = locale => !['en-IN', 'hi-IN', 'bn-IN'].includes(locale)
 // The voice for a reply in another language. A default voice leads to that language's default.
 // Any other choice keeps to a man's or a woman's voice. Women's voices come first, except in Bengali.
 const woman = locale => locale === 'bn-IN' ? 1 : 0

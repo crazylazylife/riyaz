@@ -116,5 +116,6 @@ export function spokenLines(locale, lessonId) {
   const lines = ids.flatMap(l => l.steps.map(([, key]) => t[key.includes('.') ? key : l.id + '.' + key]))
   for (const l of ids) if (l.checks) lines.push(...Object.values(checkLines(locale, l.instrument)))
   if (ids.some(l => l.id === 'bansuri-sa-01')) lines.push(t['common.tuned'])
-  return [...new Set([...lines, t['common.easier'], t['common.rest']])]
+  if (ids.some(l => !l.checks)) lines.push(t['common.easier'], t['common.rest']) // said only when a note is practised
+  return [...new Set(lines)]
 }
