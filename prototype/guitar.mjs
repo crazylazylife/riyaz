@@ -1,4 +1,5 @@
-import {dist} from './tracker.mjs'
+import {neckTracker} from './neck.mjs'
+import {dist,gray} from './tracker.mjs'
 
 const names=['thumb','index','middle','ring','little']
 function palm(points){
@@ -38,8 +39,9 @@ function detect(canvas,model){
 // Roles are hypotheses only when two palms are separated along a known neck.
 export function guitarTracker({headstock=null}={}){
   if(![null,'left','right'].includes(headstock))throw Error('Expected left, right or null')
+  const neck=neckTracker(headstock)
   let prior=[],serial=0,last,width,height
-  function reset(){prior=[];last=undefined}
+  function reset(){neck.reset();prior=[];last=undefined}
   function update(input,w,h,time=performance.now()){
     const dt=time-last
     if(dt<0||dt>400||width!==w||height!==h)reset()
@@ -75,5 +77,12 @@ export function guitarTracker({headstock=null}={}){
     prior=[...hands,...available].slice(0,2)
     return {hands,status:['lost','one','two'][hands.length]}
   }
-  return {reset,update,detect:(canvas,model,time)=>update(detect(canvas,model),canvas.width,canvas.height,time)}
+  function measure(canvas,model,time=performance.now()){
+    const result=update(detect(canvas,model),canvas.width,canvas.height,time)
+    if(!result.hands.length){neck.reset();return {...result,neck:null}}
+    const ctx=canvas.getContext('2d')
+    const frame=gray(ctx.getImageData(0,0,canvas.width,canvas.height))
+    return {...result,neck:neck.update(frame,result.hands,time)}
+  }
+  return {reset,update,detect:measure}
 }

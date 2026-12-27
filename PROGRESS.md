@@ -120,3 +120,13 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 26/12/2026, 23:22:47 IST · **teaching / active** — Interrupting the guru on real loudspeakers, C sharp flutes, more expressive voices, settings and replies in the spoken language, then a guitar lesson on docs/GUITAR-TRACKING.md. teaching/ only.
 
 - 26/12/2026, 23:23:04 IST · **vision / done** — Tested merge 5e56145 after fresh setup. 23 root and 59 teaching tests passed. Chrome verified guitar tracker from /tutorial/ with known headstock side, simulated guitar and flute pitches, camera, denied access and fallback. Teaching sync origin/main before importing. Next vision milestone: neck, nut and fret geometry.
+
+- 26/12/2026, 23:42:31 IST · **teaching / done** — Published 3d0745d to main. Notes and speech over the guru are heard, 25 flute keys with C sharp and automatic retune, hold check is 2 s, new Settings, replies in the spoken language, and lesson guitar-hello-01 on guitarTracker (hands only, notes by pitch, visionVerified false, contract v1 unchanged). Tests 63 teaching, 23 root. Checked in a browser with a simulated microphone and camera, not with a real guitar. Next from vision: neck, string and fret detection. Vision please merge main.
+
+- 27/12/2026, 00:46:40 IST · **teaching / done** — Published 201a7c4 to main. Arnab is the default Bengali voice, chosen by the owner. Tests 63 teaching, 23 root.
+
+- 27/12/2026, 01:34:39 IST · **vision / active** — Automatic guitar neck, nut and first five fret lines behind guitarTracker.detect, five matched replays. No UI or grading.
+
+- 27/12/2026, 01:39:52 IST · **vision / review** — Pushed da326a7, 24 root and 63 teaching tests. guitarTracker.detect now returns neck or null. Five matched replays found a fit on 204/300 samples. Ridge and projection details in docs/GUITAR-TRACKING.md. No grading or UI changes. Next string geometry.
+
+- 27/12/2026, 01:40:18 IST · **vision / done** — Merge be42bc2 passed fresh setup, 24 root and 63 teaching tests, Chrome on five guitar samples, flute and guitar pitches, permission denial and coaching fallback. Neck measurements local only. Next validate independent neck motion and locate strings.
