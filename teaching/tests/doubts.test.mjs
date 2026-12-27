@@ -220,3 +220,14 @@ test('the end of a note that was judged is not taken for a new one', () => {
   hold(200, .1); hold(200, 0); assert.ok(hold(400, .05), 'again after a gap'); j.judged(554); j.clear()
   hold(100, .1); assert.ok(hold(500, .05, 659), 'another note')
 })
+test('asking for the tune again plays the whole part, and a note alone only when it is named', async () => {
+  const able = actionsFor(LESSONS.find(l => l.id === 'guitar-tune-evening'), 1), query = 'lesson=guitar-tune-evening&step=1&locale=en-IN'
+  for (const said of ['Can you can you repeat the tune once more?', 'Play the tune again', 'Please repeat this part', 'धुन फिर से सुनाइए', 'সুরটা আবার বাজান']) assert.equal(plainRequest(said, able), 'play_note', said)
+  const first = await start({question: 'Can you can you repeat the tune once more?'})
+  assert.deepEqual(await (await first.ask(clip(2), {query})).json(), {action: 'play_note', question: 'Can you can you repeat the tune once more?', note: null})
+  assert.equal(first.calls.length, 1, 'no model')
+  for (const [question, note] of [['I did not catch the melody, let me hear that', null], ['Let me hear the F once more', 'F4'], ['मुझे एफ सुनाइए ना', 'F4']]) {
+    const s = await start({question, action: 'play_note', note: 'F4'})
+    assert.equal((await (await s.ask(clip(2), {query})).json()).note, note, question)
+  }
+})

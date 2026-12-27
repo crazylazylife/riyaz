@@ -113,7 +113,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       try { lesson = buildLesson(lessonId, {locale: l, saHz: Number(q.get('saHz'))}) } catch (e) { throw new HttpError(400, e.message) }
       if (!lesson) throw new HttpError(404, 'Unknown lesson')
       const t = content(l)
-      return json({...lesson, doubts: doubts.ready(mine), own: !!mine.own, tuned: lesson.tuned && say(lesson.tuned), tips: lesson.tips && Object.fromEntries(Object.entries(lesson.tips).map(([k, v]) => [k, say(v)])), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), tuneGood: lesson.tune ? say(t['common.tuneGood']) : null, tuneAgain: lesson.tune ? say(t['common.tuneAgain']) : null, easier: say(t['common.easier']), rest: say(t['common.rest'])})
+      return json({...lesson, doubts: doubts.ready(mine), own: !!mine.own, tuned: lesson.tuned && say(lesson.tuned), tips: lesson.tips && Object.fromEntries(Object.entries(lesson.tips).map(([k, v]) => [k, say(v)])), hints: lesson.hints && Object.fromEntries(Object.entries(lesson.hints).map(([k, v]) => [k, say(v)])), checks: lesson.checks && Object.fromEntries(Object.entries(lesson.checks).map(([k, v]) => [k, say(v)])), steps: lesson.steps.map(s => ({...s, ...say(s.text)})), tuneGood: lesson.tune ? say(t['common.tuneGood']) : null, tuneAgain: lesson.tune ? say(t['common.tuneAgain']) : null, easier: say(t['common.easier']), rest: say(t['common.rest'])})
     }
     if (url.pathname === '/api/tutor/usage') {
       if (open) return json({sarvam: mine.ready() ? 'on' : 'off', own: !!mine.own}) // how much is left is nobody else's business

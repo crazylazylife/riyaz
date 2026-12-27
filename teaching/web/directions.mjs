@@ -19,14 +19,13 @@ function words(view, text, x, y, size, colour = C.line) {
   view.fillText(text, 0, 0); view.restore()
 }
 // The sides of the video may be cropped by the page, so the words stay in the middle.
-function banner(view, text, good) {
-  const {width: w, height: h} = view.canvas
-  let size = 42
+function banner(view, text, good, {size = 42, y = view.canvas.height - 82} = {}) {
+  const {width: w} = view.canvas, tall = size * 1.48
   view.font = `600 ${size}px system-ui, "Noto Sans", sans-serif`
   let wide = view.measureText(text).width
   if (wide > w * .74) { size *= w * .74 / wide; wide = w * .74 }
-  view.fillStyle = good ? C.good : C.ink; view.fillRect((w - wide) / 2 - 24, h - 82, wide + 48, 62)
-  words(view, text, w / 2, h - 50, size, good ? C.ink : C.line)
+  view.fillStyle = good ? C.good : C.ink; view.fillRect((w - wide) / 2 - 24, y, wide + 48, tall)
+  words(view, text, w / 2, y + tall / 2 + 1, size, good ? C.ink : C.line)
 }
 
 export function direct(view, {now, seen, pose, values, holes, saved, key, hole, text, words: say = {}, good}) {
@@ -93,7 +92,7 @@ export function direct(view, {now, seen, pose, values, holes, saved, key, hole, 
 
 // Guitar: numbers on the fretting fingertips, and a ring on the one this note needs. Once the neck is found, the string and the place to press are marked on it.
 const TIPS = ['index', 'middle', 'ring', 'little']
-export function strings(view, {now, hands, finger, place = null, key, text, good}) {
+export function strings(view, {now, hands, finger, place = null, key, text, also, good}) {
   const {width: w, height: h} = view.canvas, beat = (Math.sin(now / 170) + 1) / 2
   const far = h => Math.hypot(h.tips.index[0] - place.spot[0], h.tips.index[1] - place.spot[1])
   // With one hand in the picture its role is unknown, but the hand at the marked fret is the fretting one.
@@ -115,4 +114,5 @@ export function strings(view, {now, hands, finger, place = null, key, text, good
   })
   if (key) path(view, [[w * .06, h * .1], [w * .94, h * .1], [w * .94, h * .82], [w * .06, h * .82], [w * .06, h * .1]], 7, C.line, [22, 20])
   if (text) banner(view, text, good)
+  if (also) banner(view, also, false, {size: 28, y: h * .1 - 20}) // on the dashed frame, away from the finger advice
 }

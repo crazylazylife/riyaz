@@ -53,6 +53,7 @@ const PROMISE = /\b(I am|I'm|I will|I'll|I can|let me|shall I)\b[^.?!]{0,25}\bpl
 // Everyday requests need no model. Only whole sentences match, so anything longer or unclear still goes to it.
 const PLAIN = [
   ['play_note', /^(can you |could you |please )?play (it|that|the note|the sound|this)?( one more time| once more| again)( please)?$|^(एक बार )?(फिर से|दोबारा) (बजाइए|बजाओ|सुनाइए|सुनाओ)$|^(আবার|আরেকবার) (বাজান|শোনান)$/iu],
+  ['play_note', /^((can|could|would) you |please )*(play|repeat|replay) (me )?(the |this |that )?(whole )?(tune|song|melody|part)( for me)?( one more time| once more| again)?( please)?$|^(यह |ये |पूरी )?(धुन|गाना) (एक बार )?(फिर से|दोबारा) (बजाइए|बजाओ|सुनाइए|सुनाओ)$|^(সুরটা|সুর|গানটা) (আবার|আরেকবার) (বাজান|শোনান)$/iu],
   ['next_step', /^(ok |okay )?(next|next step|go on|move on|go to the next step)( please)?$|^(आगे|आगे बढ़िए|आगे चलिए|अगला)$|^(এগিয়ে চলুন|পরেরটা)$/iu],
   ['previous_step', /^(go back|previous step|go back one step|go to the previous step)( please)?$|^(पीछे|पीछे चलिए)$|^(পিছনে চলুন)$/iu],
   ['next_lesson', /^(go to the |the )?next lesson( please)?$|^अगला पाठ$|^পরের পাঠ$/iu],
@@ -64,6 +65,10 @@ const PLAIN = [
 const PLAY = /\b(can|could|will|would) you (please )?play\b/ // always the note: these lessons have nothing else to play. Named notes and speed go to the model.
 const OPEN = /\bopen\b.{0,12}\bcamera\b|कैमरा.{0,12}(खोल|चालू)|ক্যামেরা.{0,12}(খোল|খুল|চালু)/iu
 export const plainRequest = (text, able) => { const t = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim(); return PLAIN.find(([a, r]) => able.includes(a) && r.test(t))?.[0] || (able.includes('play_note') && PLAY.test(t) && !/slow|fast|long|\b(sa|re|ga|e|f|g)\b/.test(t) ? 'play_note' : null) }
+
+// In a tune, asking to hear it again means the whole part. The model tends to name a note all the same, so a note counts only if it was said.
+const LETTERS = {C4: ['सी', 'সি'], D4: ['डी', 'ডি'], E4: ['ई', 'ই'], F4: ['एफ', 'एफ़', 'এফ'], G4: ['जी', 'জি']}
+export const isNamed = (text, note) => { const said = words(text); return [...LANGUAGES.map(l => content(l)['note.' + note]), ...(LETTERS[note] || [])].some(n => { const name = words(n); return name.length > 0 && name.every(w => said.includes(w)) }) }
 
 export const isFragment = (text, line) => { const said = words(text), of = new Set(words(line)); return said.length > 0 && said.filter(w => of.has(w)).length >= said.length * .6 }
 
@@ -115,7 +120,7 @@ Return JSON with meaning (what they want, in a few plain English words, after un
     if (reply.action === 'answer' && able.includes('play_note') && PROMISE.test(reply.answer)) reply.action = 'play_note'
     if (reply.action === 'check_again') return {action: 'check_again', question, part: reply.part || null}
     if (reply.action === 'change_language') return LANGUAGES.includes(reply.language) ? {action: 'change_language', question, locale: reply.language} : ignore
-    if (reply.action !== 'answer') return {action: reply.action, question, note: notes.includes(reply.note) ? reply.note : null}
+    if (reply.action !== 'answer') return {action: reply.action, question, note: notes.includes(reply.note) && (!lesson.tune || isNamed(question, reply.note)) ? reply.note : null}
     const problem = checkAnswer(reply, back)
     if (problem) throw Error('answer rejected for ' + problem)
     const text = reply.answer.trim()

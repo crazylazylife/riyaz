@@ -38,3 +38,13 @@ test('v1 fixtures still name real lessons', () => {
   const x = JSON.parse(readFileSync(new URL('../../contracts/v1/examples.json', import.meta.url)))
   for (const a of [x.flute, x.guitar]) assert.ok(LESSONS.some(l => l.id === a.lessonId))
 })
+test('a tune says how every one of its notes is fingered, in every language', () => {
+  for (const locale of locales) for (const {id, tune, notes} of LESSONS) {
+    const {hints} = buildLesson(id, {locale, saHz: 440})
+    if (!tune) { assert.equal(hints, null, id); continue }
+    assert.deepEqual(Object.keys(hints).sort(), [...new Set(notes)].sort(), id)
+    for (const line of Object.values(hints)) assert.ok(line && spokenLines(locale, id).includes(line), `${locale} ${id}`)
+  }
+  assert.match(buildLesson('guitar-tune-evening').hints.F4, /first finger.*first fret/)
+  assert.match(buildLesson('guitar-tune-evening').hints.G4, /third finger.*third fret/)
+})

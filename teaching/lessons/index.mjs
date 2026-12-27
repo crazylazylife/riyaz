@@ -54,6 +54,10 @@ const tune = (id, parts, before = []) => {
   return {id, instrument: id.split('-')[0], section: 'music', notes: all.map(n => n.note), beats: all.map(n => n.beats), holds: all.map(() => 100), phrase: true, tune: true,
     steps: [['explain', 'why'], ...before, ...spans.map(s => ['tune', 'common.part', null, null, {span: s}]), ['tune', 'common.whole', null, null, {span: [0, all.length], whole: true}]]}
 }
+// How each note is fingered, said while a tune is learnt. These are the lines of the first lessons, so they are bought only once.
+const FINGERING = {lowDha: 'bansuri-tune-bhupali.how', Sa: 'bansuri-sa-01.how', Re: 'bansuri-re-01.how', Ga: 'bansuri-ga-01.how',
+  E4: 'guitar-e-01.how', F4: 'guitar-f-01.how', G4: 'guitar-g-01.how', C4: 'common.second', D4: 'common.second'}
+const hintsFor = (lesson, t) => lesson.tune ? Object.fromEntries([...new Set(lesson.notes)].map(n => [n, t[FINGERING[n]]])) : null
 const SECOND = [['show', 'common.tuneSecond', null, null, {note: 'E4'}], ['show', 'common.second', null, null, {note: 'D4'}]]
 export const LESSONS = [
   flutePosture,
@@ -119,6 +123,7 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
     openHz: flute ? null : GUITAR_HZ.E4,
     checks: lesson.checks ? checkLines(locale, lesson.instrument) : null,
     tuned: id === 'bansuri-sa-01' ? t['common.tuned'] : null,
+    hints: hintsFor(lesson, t),
     // What the guru may say about the hold while a note is practised, when the video shows a lasting reason.
     tips: flute && !lesson.checks ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
     steps: lesson.steps.map(([kind, key, diagram = null, check = null, more = {}]) =>
@@ -131,6 +136,7 @@ export function spokenLines(locale, lessonId) {
   const t = content(locale)
   const ids = LESSONS.filter(l => !lessonId || l.id === lessonId)
   const lines = ids.flatMap(l => l.steps.map(([, key]) => t[key.includes('.') ? key : l.id + '.' + key]))
+  for (const l of ids) lines.push(...Object.values(hintsFor(l, t) || {}))
   for (const l of ids) if (l.checks) lines.push(...Object.values(checkLines(locale, l.instrument)))
   if (ids.some(l => l.id === 'bansuri-sa-01')) lines.push(t['common.tuned'])
   if (ids.some(l => l.tune)) lines.push(t['common.tuneGood'], t['common.tuneAgain'])
