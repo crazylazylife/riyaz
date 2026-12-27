@@ -4,6 +4,29 @@ Riyaz teaches beginner bansuri and guitar through a single browser tutorial. It 
 
 [Guitar tracking plan](docs/GUITAR-TRACKING.md) · [Shared progress](PROGRESS.md) · [Agent ownership](AGENTS.md) · [Integration API](contracts/README.md) · [Teaching handoff](teaching/README.md) · [Scope](docs/SCOPE.md) · [Tests](docs/FIELD-TEST.md) · [Hackathon](docs/HACKATHON.md) · [Update drafts](updates/README.md)
 
+**[Watch the demo video](https://drive.google.com/file/d/1J12Bo514hOeYwOC4puwCABB_nwXc7VNS/view)**
+
+## Languages
+
+Lessons are written in 10 Indian languages and English. Change the language under Settings. The guru can also answer in the language you speak.
+
+| Language | Status |
+|---|---|
+| English, Hindi (हिन्दी), Bengali (বাংলা) | Written by hand |
+| Marathi (मराठी), Gujarati (ગુજરાતી), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ), Tamil (தமிழ்), Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം) | Beta. Translated with Sarvam 105B and partly corrected by hand. No native speaker has reviewed them yet |
+
+[How the translations are made and checked](teaching/README.md#languages)
+
+## Built with Sarvam
+
+| Product | What it does in Riyaz |
+|---|---|
+| Bulbul (`bulbul:v4-flash`) | The guru's voice: lesson lines, corrections and answers |
+| Saaras (`saaras:v4`) | Turns a learner's spoken question into text and detects its language |
+| Sarvam 105B (`sarvam-105b-conversations`) | Answers questions, words the coaching and translated the beta lessons |
+
+Sarvam Translate (`mayura:v1`) drafted the beta lesson titles, most of which we then rewrote. The running app does not use it. Pitch and posture are measured in the browser, without Sarvam.
+
 ## Run locally
 
 Use Node 20.12 or newer, npm, curl and shasum on macOS or Linux. Setup installs both dependency sets and verifies the pinned MediaPipe models.
