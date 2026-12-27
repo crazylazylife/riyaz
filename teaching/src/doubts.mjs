@@ -45,7 +45,7 @@ export function actionsFor(lesson, step) {
 }
 // Singing the notes is part of the lesson, not talk.
 const SUNG = /^(sa+|re+|ga+|a+h*|h?m+|la+|सा+|रे+|गा*|आ+|सारेगा|সা+|রে+|গা*|আ+)$/iu
-const NOTES = new Set(Object.keys(VOICES).filter(hasContent).flatMap(l => ['Sa', 'Re', 'Ga'].map(n => content(l)['note.' + n].toLowerCase())))
+const NOTES = new Set(Object.keys(VOICES).filter(hasContent).flatMap(l => ['Sa', 'Re', 'Ga', 'lowDha'].map(n => content(l)['note.' + n].toLowerCase())))
 export const isSinging = text => { const w = words(text); return w.length > 0 && w.every(x => SUNG.test(x) || NOTES.has(x)) }
 
 const LANGUAGES = Object.keys(VOICES).filter(hasContent)
@@ -80,7 +80,7 @@ export class Doubts {
   constructor({sarvam, speech}) { Object.assign(this, {sarvam, speech, recent: []}) }
   ready(sarvam = this.sarvam) { return sarvam.ready(1) }
   // called: the learner pressed the button, so what follows is certainly meant for the guru.
-  async ask(clip, {lessonId, step, locale, voice, doing, called = false, own = false, follow = false, sarvam = this.sarvam}) {
+  async ask(clip, {lessonId, step, locale, voice, doing, called = false, own = false, follow = false, same = false, sarvam = this.sarvam}) {
     const lesson = LESSONS.find(l => l.id === lessonId), t = content(locale), line = ([, key]) => t[key.includes('.') ? key : lessonId + '.' + key]
     const {text: question, locale: code} = await sarvam.transcribe(clip, clipSeconds(clip)), ignore = {action: 'ignore', question: ''}
     if (!question || isSinging(question)) return {...ignore, quiet: true} // nobody was talking to anyone
@@ -120,6 +120,6 @@ Return JSON with meaning (what they want, in a few plain English words, after un
     if (problem) throw Error('answer rejected for ' + problem)
     const text = reply.answer.trim()
     this.recent = [text, ...this.recent].slice(0, 6)
-    return {action: 'answer', question, locale: back, answer: {text, speechUrl: this.speech.register(text, back, back === locale ? pickVoice(locale, voice) : voiceLike(back, voice, locale), sarvam, true)}}
+    return {action: 'answer', question, locale: back, answer: {text, speechUrl: this.speech.register(text, back, back === locale || same ? pickVoice(back, voice) : voiceLike(back, voice, locale), sarvam, true)}}
   }
 }

@@ -28,16 +28,16 @@ export function flute(holes, mode, ui) {
     el('circle', {class: 'hole', cx: x(3), cy: 176, r: 9}), label(x(3) + 20, 183, ui.open, 'start'))
   return picture
 }
-export function guitar(fret, ui) {
+export function guitar(fret, ui, string = 1) {
   const fx = [130, 305, 475, 635, 785], y = i => 38 + i * 25
-  const picture = svg(fret == null ? 'Guitar neck, six strings' : fret ? `Thinnest string, fret ${fret}` : 'Thinnest string, open', ui ? '0 14 800 208' : '56 20 736 164',
+  const picture = svg(fret == null ? 'Guitar neck, six strings' : `${string === 1 ? 'Thinnest string' : 'Second string'}, ${fret ? 'fret ' + fret : 'open'}`, ui ? '0 14 800 208' : '56 20 736 164',
     el('rect', {class: 'neck line', x: 130, y: 24, width: 655, height: 154}), el('rect', {class: 'nut line', x: 118, y: 24, width: 13, height: 154}))
   fx.slice(1, 4).forEach(x => picture.append(el('line', {class: 'fretline', x1: x, x2: x, y1: 26, y2: 176})))
-  for (let i = 0; i < 6; i++) picture.append(el('line', {class: 'string' + (i === 5 && fret != null ? ' active' : ''), x1: 131, x2: 784, y1: y(i), y2: y(i), 'stroke-width': 6 - i * 0.7}),
+  for (let i = 0; i < 6; i++) picture.append(el('line', {class: 'string' + (i === 6 - string && fret != null ? ' active' : ''), x1: 131, x2: 784, y1: y(i), y2: y(i), 'stroke-width': 6 - i * 0.7}),
     el('line', {class: 'line', x1: 66, x2: 118, y1: y(i), y2: y(i)}))
   if (!ui) return picture
   picture.append(label(58, y(0) + 6, ui.thick, 'end'), label(58, y(5) + 6, ui.thin, 'end'), ...[0, 1, 2, 3].map(i => label((fx[i] + fx[i + 1]) / 2, 208, String(i + 1))))
-  if (fret != null) picture.append(fret ? el('circle', {class: 'press line', cx: fx[fret] - 36, cy: y(5), r: 18}) : el('circle', {class: 'ring', cx: 92, cy: y(5), r: 13}))
+  if (fret != null) picture.append(fret ? el('circle', {class: 'press line', cx: fx[fret] - 36, cy: y(6 - string), r: 18}) : el('circle', {class: 'ring', cx: 92, cy: y(6 - string), r: 13}))
   return picture
 }
 

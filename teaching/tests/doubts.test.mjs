@@ -210,3 +210,13 @@ test('a fragment of the line being spoken is the guru, other words are not', asy
   assert.equal(isFragment('Close the.', 'Close the three holes nearest your mouth.'), true)
   for (const said of ['Stop', 'Can you play the sound again', 'Previous lesson']) assert.equal(isFragment(said, 'Close the three holes nearest your mouth.'), false, said)
 })
+test('the end of a note that was judged is not taken for a new one', () => {
+  const j = new Join({low: 388, high: 1163, rate: 48000}), at = (t, amp, hz = 554) => j.push(t, spectrum(new Float32Array(4096).map((_, i) => amp * Math.sin(2 * Math.PI * hz * i / 48000))))
+  let t = 0
+  const hold = (ms, ...a) => { let hit = null; for (const end = t + ms; t < end; t += 43) hit ||= at(t, ...a); return hit }
+  assert.ok(hold(400, .05)); j.judged(554); j.clear()
+  assert.equal(hold(1500, .05), null, 'still the same note')
+  assert.ok(hold(400, .12), 'played again, louder'); j.judged(554); j.clear()
+  hold(200, .1); hold(200, 0); assert.ok(hold(400, .05), 'again after a gap'); j.judged(554); j.clear()
+  hold(100, .1); assert.ok(hold(500, .05, 659), 'another note')
+})

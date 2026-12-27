@@ -19,12 +19,14 @@ export const isBeta = locale => !['en-IN', 'hi-IN', 'bn-IN'].includes(locale)
 // Any other choice keeps to a man's or a woman's voice. Women's voices come first, except in Bengali.
 const woman = locale => locale === 'bn-IN' ? 1 : 0
 export function voiceLike(locale, voice, from) {
+  if (!VOICES[from].voices.includes(voice) && ALL.has(voice)) return voice // already kept from another language
   const at = VOICES[from].voices.indexOf(voice)
   if (at < 1) return VOICES[locale].voices[0]
   return VOICES[locale].voices[at === woman(from) ? woman(locale) : 1 - woman(locale)]
 }
-export const pickVoice = (locale, wanted) =>
-  VOICES[locale].voices.includes(wanted) ? wanted : VOICES[locale].voices[0]
+// Any persona can speak any language (Sarvam's docs, and a test of three voices in five languages on 27 Dec 2026), so a learner may keep one voice throughout.
+const ALL = new Set(Object.values(VOICES).flatMap(v => v.voices))
+export const pickVoice = (locale, wanted) => ALL.has(wanted) ? wanted : VOICES[locale].voices[0]
 
 // True when the letters are mostly in the script that language is written in.
 export function inScript(text, locale) {

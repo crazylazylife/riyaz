@@ -63,3 +63,15 @@ test('plucks are counted one by one, and a string out of tune says which way', a
   assert.ok(KEYS.some(k => k.name.startsWith('C♯') && k.hz === 554.37)); assert.equal(KEYS.length, 25)
   assert.match(nearestKey(566).name, /^C♯/); assert.equal(nearestKey(566).cents, 36)
 })
+test('a breathy moment does not end a note, and silence does', () => {
+  const push = (a, ...parts) => { let t = 1000; for (const [ms, hz, rms] of parts) for (const end = t + ms; t < end; t += 50) { const r = a.push({timeMs: t, pitchHz: hz, rms}); if (r) return r } return null }
+  assert.equal(push(new Attempt(goal), [600, 440, .05], [450, null, .04], [900, 440, .05]).pass, true)
+  const short = push(new Attempt(goal), [600, 440, .05], [900, null, .003])
+  assert.equal(short.pass, false); assert.ok(short.holdMs >= 500 && short.holdMs <= 600)
+  assert.equal(push(new Attempt(goal), [600, 440, .05], [4000, null, .04]).pass, false, 'only air is not a note')
+})
+test('a note noticed over the guru counts from its beginning', () => {
+  const push = (a, ms, then) => { for (let t = 5000; t < 7000; t += 50) { const r = a.push({timeMs: t, pitchHz: t < 5000 + ms ? 440 : null, rms: t < 5000 + ms ? .05 : 0}); if (r) return r } return null }
+  assert.equal(push(new Attempt(goal), 500).pass, false)
+  assert.equal(push(new Attempt(goal, {heard: {since: 4400, hz: 440, rms: .05}}), 500).pass, true)
+})

@@ -78,7 +78,20 @@ Limits in web/posture.mjs come from one experienced player's clip and were tried
 
 - Settings holds the lesson language, the guru's voice, replying in the spoken language, left-handed guitar and the visitor's own Sarvam key. All but the key are kept in this browser.
 - web/keys.mjs lists 25 flute keys, long and short flutes, C sharp included. "Find it by listening" names the key from the learner's Sa. In the Sa lesson, two steady notes 30 to 145 cents from the chosen key make the guru adopt the flute's own Sa and say so.
+- Keep the same voice in every language: off by default. Any Bulbul persona can speak any of the languages. Three voices were tried in five languages on 27 Dec 2026. Saaras understood at least 14 of 15 words in each sample, and the pitch range stayed close to the native voices. Accent was not judged. Lines in a kept voice are bought when first played, because voices/ holds each language's own voice.
 - Bengali lines and all spoken answers use a livelier delivery (temperature 0.8). Fixed English and Hindi lesson lines keep 0.5, so lines already bought are not bought again.
+
+## Basics and Music
+
+Each instrument has two sections. Basics teaches the notes. Music has three tunes, each cut into short parts and then whole. A learner can tap any part at the top and start there.
+
+- Flute: Hot Cross Buns, Mary Had a Little Lamb (three-note version), a short turn of Raag Bhupali with low Dha. Guitar: an evening tune written for this course, Ode to Joy, Mary Had a Little Lamb. The last two add C and D on the second string.
+- web/follow.mjs waits for each right note and marks a wrong one. It does not judge rhythm. All of it runs in the browser, without Sarvam.
+- Add a tune with one `tune(...)` line in lessons/index.mjs, written as note:beats, plus its title and introduction in each language.
+
+## Playing over the guru
+
+The guru stops when a note is played over its voice, in every step, corrections included. In a simulated room, with one player's recorded flute at its real loudness over the guru's real voice, 28 of 28 notes were noticed while the echo was up to about one and a half times as loud as the flute, and 22 of 28 at about three times, with no false stop in 63 s of the guru alone. It has not been measured in a real room. A note noticed this way counts from its beginning. The guru answers after a note has ended, and the end of a judged note is not taken for a new try. A breathy moment does not end a note.
 
 ## Languages
 

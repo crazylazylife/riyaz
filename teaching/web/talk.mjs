@@ -68,7 +68,7 @@ export function spectrum(x) {
 // Is the learner playing while the guru talks or plays? We know exactly what the guru sends to the loudspeaker, so each frequency in the
 // unprocessed microphone is compared with it. A held pitch that is much stronger there than the guru could have made it is the learner's.
 export class Join {
-  constructor({low, high, rate, size = 4096, spanMs = 260}) { Object.assign(this, {low, high, spanMs, step: rate / size, guru: [], shares: [], run: [], missed: 0, own: [], rest: 0}) }
+  constructor({low, high, rate, size = 4096, spanMs = 170}) { Object.assign(this, {low, high, spanMs, step: rate / size, guru: [], shares: [], run: [], missed: 0, own: [], rest: 0}) }
   out(timeMs, amps) { this.guru.push({timeMs, amps}); while (timeMs - this.guru[0].timeMs > 500) this.guru.shift() }
   // The most the guru has just made near this frequency. The echo comes a little later than the sound.
   made(bin) { let most = 0; for (const {amps} of this.guru) for (let i = bin - 2; i <= bin + 2; i++) most = Math.max(most, amps[i] || 0); return most }
@@ -82,7 +82,8 @@ export class Join {
     return true
   }
   get share() { return [...this.shares].sort((a, b) => a - b)[Math.floor(this.shares.length * .75)] ?? 0 } // of the guru's sound that comes back
-  // note: the pitch the guru is playing, or null while it talks. Gives {hz, amp} once the learner has held a note.
+  // note: the pitch the guru is playing, or null while it talks. Gives {hz, since, sure} once the learner has held a note.
+  // sure: so much louder than the guru's echo that it needs no second look.
   push(timeMs, amps, note = null) {
     if (note !== this.note) { this.note = note; this.own = [] }
     while (this.guru.length && timeMs - this.guru[0].timeMs > 500) this.guru.shift()
@@ -104,6 +105,13 @@ export class Join {
       if (this.own.length < 5) return null
       limit = 1.8 * Math.min(...this.own) * made
     }
+    // A note that has been judged already may still be sounding. Only a new, louder start counts, or the same note after a gap.
+    if (this.ringing) {
+      const r = this.ringing, same = Math.abs(1200 * Math.log2(hz / r.hz)) < 100 && amps[at] > .002
+      if (!same) { if (++r.gone >= 3) this.ringing = null } else if (amps[at] > 1.6 * r.amp) this.ringing = null
+      else { r.amp = Math.min(r.amp, amps[at]); r.gone = 0 }
+      if (this.ringing) { this.run = []; return null }
+    }
     const mine = amps[at] > Math.max(.002, limit) && amps[at] > quiet * 10, near = mine && this.run.length && Math.abs(1200 * Math.log2(hz / this.run[0].hz)) < 45
     if (!near && this.run.length && ++this.missed <= 2) return null // the guru's words cover the note for a moment
     if (!near) this.run = []
@@ -111,9 +119,10 @@ export class Join {
     if (!mine) return null
     this.run.push({timeMs, hz, amp: amps[at]})
     if (this.run.length < 4 || timeMs - this.run[0].timeMs < this.spanMs || timeMs < this.rest) return null
-    return {hz, amp: amps[at]}
+    return {hz, since: this.run[0].timeMs - 60, sure: !same && amps[at] > 2 * limit}
   }
-  wrong(timeMs) { this.rest = timeMs + 1500; this.run = [] } // it stopped together with the guru
+  wrong(timeMs) { this.rest = timeMs + 600; this.run = [] } // it stopped together with the guru
+  judged(hz) { this.ringing = {hz, amp: Infinity, gone: 0} }
   clear() { this.run = []; this.own = []; this.guru = [] }
 }
 // Has the learner finished speaking?

@@ -31,6 +31,7 @@
   <h2 id="setTitle">Settings</h2>
   <fieldset id="languages"><legend>Lessons are taught in</legend><p id="beta" hidden>Beta: these lessons were translated by Sarvam’s models and no speaker has checked them yet. If something sounds wrong, trust the picture.</p></fieldset>
   <fieldset id="voices"><legend>Guru's voice</legend></fieldset>
+  <label class="tick"><input type="checkbox" id="same"> Keep the same voice in every language</label>
   <label class="tick"><input type="checkbox" id="follow"> Answer me in the language I speak</label>
   <label class="tick"><input type="checkbox" id="lefty"> I play guitar left-handed</label>
   <details id="ownKey">
@@ -45,7 +46,7 @@
   <button id="setDone">Done</button>
 </dialog>
 
-<main id="path" hidden><h1 id="pathTitle"></h1><p id="hears"></p><ol id="lessons"></ol></main>
+<main id="path" hidden><h1 id="pathTitle"></h1><p id="hears"></p><h2 id="basicsTitle"></h2><ol id="lessons" class="folios"></ol><h2 id="musicTitle"></h2><ol id="music" class="folios"></ol></main>
 
 <main id="lesson" hidden>
   <ol id="steps"></ol>

@@ -5,26 +5,28 @@ const slots = s => (s.match(/\{\w+\}/g) || []).sort().join()
 const bare = s => s.replace(/\{\w+\}/g, ' ')
 // Guitar notes stay as Latin letters, because that is how the screen and the coach name them. "Sarvam" and "Sarvam key" stay too.
 const latin = s => [...new Set(bare(s).match(/[A-Za-z]+/g) || [])]
-const letters = s => latin(s).filter(w => /^[EFG]$/.test(w)).sort().join()
+const letters = s => latin(s).filter(w => /^[CDEFG]$/.test(w)).sort().join()
 const sentences = s => s.split(/[.!?।]+/).filter(x => /\p{L}/u.test(x)).length
 const COMPANY = /सर्वम|সর্বম|சர்வம்|సర్వం|ಸರ್ವಂ|സർവം|સર્વમ|ਸਰਵਮ|ସର୍ବମ/u
 export function problemWith(key, source, result, locale) {
   if (typeof result !== 'string' || !result.trim()) return 'empty'
   if (slots(result) !== slots(source)) return 'slot'
   if (letters(result) !== letters(source)) return 'guitar note'
-  if (latin(result).some(w => !/^([EFG]|Sarvam|key)$/.test(w)) || latin(result).includes('Sarvam') !== source.includes('Sarvam') || COMPANY.test(result)) return 'stray word'
+  if (latin(result).some(w => !/^([CDEFG]|Sarvam|key)$/.test(w)) || latin(result).includes('Sarvam') !== source.includes('Sarvam') || COMPANY.test(result)) return 'stray word'
   if (result.length > source.length * (key.startsWith('ui.') ? 1.6 : 1.8) + 14) return 'too long'
-  if (result.length < source.length * .4) return 'too short'
+  if (result.length < source.length * .4 && !key.startsWith('note.')) return 'too short'
   if (sentences(result) < sentences(source)) return 'sentence missing'
-  return !inScript(bare(result).replace(/\b([EFG]|Sarvam|key)\b/g, ''), locale) && /\p{L}{2}/u.test(bare(source)) ? 'script' : null
+  return !inScript(bare(result).replace(/\b([CDEFG]|Sarvam|key)\b/g, ''), locale) && /\p{L}{2}/u.test(bare(source)) ? 'script' : null
 }
-// Sa, Re and Ga in each script. The model often leaves them in Latin letters, so they are put right here instead of paying for another try.
-export const NOTES = {'mr-IN': ['सा', 'रे', 'ग'], 'ta-IN': ['ஸா', 'ரே', 'கா'], 'te-IN': ['సా', 'రే', 'గా'], 'kn-IN': ['ಸಾ', 'ರೇ', 'ಗಾ'],
-  'ml-IN': ['സാ', 'രേ', 'ഗാ'], 'gu-IN': ['સા', 'રે', 'ગ'], 'pa-IN': ['ਸਾ', 'ਰੇ', 'ਗਾ'], 'od-IN': ['ସା', 'ରେ', 'ଗା']}
-export const nativeNotes = (text, locale) => text.replace(/(?<![A-Za-z{])(Sa|Re|Ga)(?![A-Za-z}])/g, n => NOTES[locale][['Sa', 'Re', 'Ga'].indexOf(n)])
+// Sa, Re, Ga and Dha in each script. The model often leaves them in Latin letters, so they are put right here instead of paying for another try.
+export const NOTES = {'mr-IN': ['सा', 'रे', 'ग', 'ध'], 'ta-IN': ['ஸா', 'ரே', 'கா', 'தா'], 'te-IN': ['సా', 'రే', 'గా', 'ధా'], 'kn-IN': ['ಸಾ', 'ರೇ', 'ಗಾ', 'ಧಾ'],
+  'ml-IN': ['സാ', 'രേ', 'ഗാ', 'ധാ'], 'gu-IN': ['સા', 'રે', 'ગ', 'ધ'], 'pa-IN': ['ਸਾ', 'ਰੇ', 'ਗਾ', 'ਧਾ'], 'od-IN': ['ସା', 'ରେ', 'ଗା', 'ଧା']}
+export const nativeNotes = (text, locale) => text.replace(/(?<![A-Za-z{])(Sa|Re|Ga|Dha)(?![A-Za-z}])/g, n => NOTES[locale][['Sa', 'Re', 'Ga', 'Dha'].indexOf(n)])
 // Words that mean several things in English.
 const PEG = 'the string sounds too LOW or HIGH in pitch. The peg is the tuning key of the guitar'
 const HINTS = {
+  'common.part': 'part means a short section of a tune', 'common.whole': 'tune means melody', 'common.tuneAgain': 'some musical notes went wrong', 'common.tuneSecond': PEG + '. Agree means sound the same', 'common.second': 'the string next to the thinnest one on a guitar',
+  'bansuri-tune-bhupali.how': 'low means low in pitch', 'bansuri-tune-bhupali.why': 'Bhupali is the name of a raag. Low means low in pitch', 'ui.part': 'part 1, part 2 of a tune', 'ui.whole': 'the complete melody', 'ui.basics': 'heading: beginner lessons', 'ui.music': 'heading: tunes to play', 'ui.hearTune': 'button: listen to the melody', 'ui.hearSlow': 'button: listen to the melody slowly', 'ui.follow': 'the guru waits for the learner',
   'bansuri-hello-01.hold': 'the FLUTE points to the right of the player. No finger is pointing. The head stays upright', 'bansuri-hello-01.fingers': 'fingers lie flat across the holes. A crease is the line at a finger joint',
   'check.tuneLow': PEG, 'check.tuneHigh': PEG, 'guitar-hello-01.tune': 'the red ball and white band are on the screen. The peg is the tuning key of the guitar',
   'check.string': 'a guitar string', 'check.pluck': 'a guitar string', 'check.steady': 'keep the same position', 'check.good': 'praise for the position', 'common.tuned': 'key means the musical key, the pitch of Sa. The guru has tuned to the flute',
@@ -41,7 +43,7 @@ const HINTS = {
 // Writes one language with sarvam-105b-conversations, which was more natural and more complete than sarvam-105b in a trial (27 Dec 2026). Lines that fail a check are asked for again, twice at most.
 // Lesson titles then come from Sarvam Translate, when its version passes too.
 export async function translateLessons(sarvam, locale, source, {size = 10, model = COACH_MODEL, only = null, have = {}} = {}) {
-  const {language, script} = VOICES[locale], [sa, re, ga] = NOTES[locale], out = {'note.Sa': sa, 'note.Re': re, 'note.Ga': ga, 'note.E4': 'E', 'note.F4': 'F', 'note.G4': 'G'}, all = only || Object.keys(source)
+  const {language, script} = VOICES[locale], [sa, re, ga, dha] = NOTES[locale], out = {'note.lowDha': dha, 'note.Sa': sa, 'note.Re': re, 'note.Ga': ga, 'note.C4': 'C', 'note.D4': 'D', 'note.E4': 'E', 'note.F4': 'F', 'note.G4': 'G'}, all = only || Object.keys(source)
   for (const [k, v] of Object.entries(have)) if (v && !k.startsWith('note.')) out[k] = nativeNotes(v, locale) // good lines already bought are kept
   const bad = () => all.filter(k => problemWith(k, source[k], out[k], locale))
   for (let round = 0; round < 2 && bad().length; round++) {
@@ -54,7 +56,7 @@ export async function translateLessons(sarvam, locale, source, {size = 10, model
           {role: 'system', content: `You translate a beginner's music course from English to ${language}. ${label(keys[0]) ? 'These are short labels, buttons and notices on a screen. Keep each as short as the English. A few words stay a few words, not a sentence.' : 'A kind Indian guru says these lines aloud to an adult beginner.'}
 Write simple everyday spoken ${language}, in ${script} script, the way a native speaker talks. Use the respectful form of address. Use only ${language} words, never a Hindi word where ${language} has its own.
 Say everything the English line says and add nothing. Be exact about left and right, up and down, higher and lower, open and closed, numbers, and which finger, hole, string or fret.
-Keep anything in braces, such as {note} or {n}, unchanged, and add no other braces. Write Sa, Re, Ga as ${sa}, ${re}, ${ga}. Keep E, F, G${label(keys[0]) ? ', Sarvam and key' : ''} in Latin letters and use no other Latin letters. The flute is a bansuri. Write numbers as words. Avoid gendered words for the speaker and the learner. The notes explain some of the lines. Never translate or repeat a note. Return JSON with the same keys and only the translations as values.`},
+Keep anything in braces, such as {note} or {n}, unchanged, and add no other braces. Write Sa, Re, Ga, Dha as ${sa}, ${re}, ${ga}, ${dha}. Keep C, D, E, F, G${label(keys[0]) ? ', Sarvam and key' : ''} in Latin letters and use no other Latin letters. The flute is a bansuri. Write numbers as words. Avoid gendered words for the speaker and the learner. The notes explain some of the lines. Never translate or repeat a note. Return JSON with the same keys and only the translations as values.`},
           {role: 'user', content: `Lines to translate:\n${JSON.stringify(Object.fromEntries(keys.map(k => [k, source[k]])))}\n\nNotes, for you only:\n${keys.filter(k => HINTS[k]).map(k => `${k}: ${HINTS[k]}`).join('\n') || 'none'}`}
         ], {model, maxTokens: 6000, temperature: 0.2 + round * .1, kind: 'translate', timeout: 90000,
           schema: {type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map(k => [k, {type: 'string'}]))}})

@@ -2,10 +2,11 @@ import {existsSync, readFileSync} from 'node:fs'
 
 const dir = new URL('./locales/', import.meta.url)
 export const SOURCE_LOCALE = 'en-IN'
-const RATIO = {Sa: 0, Re: 2, Ga: 4}
-const HOLES = {Sa: '111000', Re: '110000', Ga: '100000'}
-const GUITAR_HZ = {E4: 329.63, F4: 349.23, G4: 392}
-const FRET = {E4: 0, F4: 1, G4: 3}
+const RATIO = {lowDha: -3, Sa: 0, Re: 2, Ga: 4}
+const HOLES = {lowDha: '111110', Sa: '111000', Re: '110000', Ga: '100000'}
+const GUITAR_HZ = {C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392}
+const FRET = {C4: 1, D4: 3, E4: 0, F4: 1, G4: 3}
+const STRING = {C4: 2, D4: 2} // the others are on the thinnest, string 1
 
 // Suggestions the coach model may pass on. Written by us, so it never has to invent technique.
 const TIPS = {
@@ -45,6 +46,15 @@ const taught = (id, instrument, notes, holds) => ({
 })
 const ladder = [1000, 1000, 2000]
 const phrase = Array(5).fill(600)
+// A tune in short parts, then whole. Each part is written as note:beats. All of them are traditional, out of copyright or our own.
+const tune = (id, parts, before = []) => {
+  const notes = parts.map(p => p.split(' ').map(n => { const [note, beats = 1] = n.split(':'); return {note, beats: Number(beats)} })), all = notes.flat()
+  let from = 0
+  const spans = notes.map(p => [from, from += p.length])
+  return {id, instrument: id.split('-')[0], section: 'music', notes: all.map(n => n.note), beats: all.map(n => n.beats), holds: all.map(() => 100), phrase: true, tune: true,
+    steps: [['explain', 'why'], ...before, ...spans.map(s => ['tune', 'common.part', null, null, {span: s}]), ['tune', 'common.whole', null, null, {span: [0, all.length], whole: true}]]}
+}
+const SECOND = [['show', 'common.tuneSecond', null, null, {note: 'E4'}], ['show', 'common.second', null, null, {note: 'D4'}]]
 export const LESSONS = [
   flutePosture,
   taught('bansuri-sa-01', 'bansuri', ['Sa', 'Sa', 'Sa'], ladder),
@@ -55,7 +65,13 @@ export const LESSONS = [
   taught('guitar-e-01', 'guitar', ['E4', 'E4', 'E4'], ladder),
   taught('guitar-f-01', 'guitar', ['F4', 'F4', 'F4'], ladder),
   taught('guitar-g-01', 'guitar', ['G4', 'G4', 'G4'], ladder),
-  taught('guitar-efg-01', 'guitar', ['E4', 'F4', 'G4', 'F4', 'E4'], phrase)
+  taught('guitar-efg-01', 'guitar', ['E4', 'F4', 'G4', 'F4', 'E4'], phrase),
+  tune('bansuri-tune-buns', ['Ga Re Sa:2 Ga Re Sa:2', 'Sa:.5 Sa:.5 Sa:.5 Sa:.5 Re:.5 Re:.5 Re:.5 Re:.5', 'Ga Re Sa:2']),
+  tune('bansuri-tune-mary', ['Ga Re Sa Re Ga Ga Ga:2', 'Re Re Re:2 Ga Ga Ga:2', 'Ga Re Sa Re Ga Ga Ga', 'Ga Re Re Ga Re Sa:3']),
+  tune('bansuri-tune-bhupali', ['Sa Re Ga:2 Re Sa:2', 'Ga Re Sa lowDha:2', 'lowDha Sa Re Ga:2 Re Sa:3'], [['show', 'how', null, null, {note: 'lowDha'}]]),
+  tune('guitar-tune-evening', ['E4 F4 G4:2 F4 E4:2', 'G4 G4 F4:2 E4 F4:2', 'E4 F4 G4 F4 E4:3']),
+  tune('guitar-tune-ode', ['E4 E4 F4 G4 G4 F4 E4 D4', 'C4 C4 D4 E4 E4:1.5 D4:.5 D4:2', 'E4 E4 F4 G4 G4 F4 E4 D4', 'C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'], SECOND),
+  tune('guitar-tune-mary', ['E4 D4 C4 D4 E4 E4 E4:2', 'D4 D4 D4:2 E4 G4 G4:2', 'E4 D4 C4 D4 E4 E4 E4', 'E4 D4 D4 E4 D4 C4:3'], SECOND)
 ]
 
 const texts = new Map()
@@ -83,7 +99,7 @@ export function target(instrument, note, holdMs, saHz) {
 export function catalog(instrument, locale) {
   const t = content(locale)
   return LESSONS.filter(l => l.instrument === instrument)
-    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], notes: l.phrase ? l.notes : [...new Set(l.notes)],
+    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], section: l.section || 'basics', notes: l.phrase && !l.tune ? l.notes : [...new Set(l.notes)],
       noteNames: Object.fromEntries(l.notes.map(n => [n, t['note.' + n]]))}))
 }
 
@@ -96,16 +112,17 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
   const t = content(locale)
   const targets = lesson.notes.map((n, i) => target(lesson.instrument, n, lesson.holds[i], saHz))
   return {
-    lessonId: id, instrument: lesson.instrument, locale, title: t[id + '.title'], phrase: !!lesson.phrase, targets,
+    lessonId: id, instrument: lesson.instrument, locale, title: t[id + '.title'], phrase: !!lesson.phrase, tune: !!lesson.tune, targets, beats: lesson.beats || null,
     noteNames: Object.fromEntries(lesson.notes.map(n => [n, t['note.' + n]])),
     frets: flute ? null : Object.fromEntries(lesson.notes.map(n => [n, FRET[n]])),
+    strings: flute ? null : STRING,
     openHz: flute ? null : GUITAR_HZ.E4,
     checks: lesson.checks ? checkLines(locale, lesson.instrument) : null,
     tuned: id === 'bansuri-sa-01' ? t['common.tuned'] : null,
     // What the guru may say about the hold while a note is practised, when the video shows a lasting reason.
-    tips: flute && !lesson.checks ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
-    steps: lesson.steps.map(([kind, key, diagram = null, check = null]) =>
-      ({kind, diagram, check, text: t[key.includes('.') ? key : id + '.' + key]}))
+    tips: flute && !lesson.checks && !lesson.tune ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
+    steps: lesson.steps.map(([kind, key, diagram = null, check = null, more = {}]) =>
+      ({kind, diagram, check, ...more, text: t[key.includes('.') ? key : id + '.' + key]}))
   }
 }
 
@@ -116,6 +133,7 @@ export function spokenLines(locale, lessonId) {
   const lines = ids.flatMap(l => l.steps.map(([, key]) => t[key.includes('.') ? key : l.id + '.' + key]))
   for (const l of ids) if (l.checks) lines.push(...Object.values(checkLines(locale, l.instrument)))
   if (ids.some(l => l.id === 'bansuri-sa-01')) lines.push(t['common.tuned'])
-  if (ids.some(l => !l.checks)) lines.push(t['common.easier'], t['common.rest']) // said only when a note is practised
+  if (ids.some(l => l.tune)) lines.push(t['common.tuneGood'], t['common.tuneAgain'])
+  if (ids.some(l => !l.checks && !l.tune)) lines.push(t['common.easier'], t['common.rest']) // said only when a note is practised
   return [...new Set(lines)]
 }
