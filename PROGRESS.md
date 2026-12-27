@@ -136,3 +136,5 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 27/12/2026, 15:42:16 IST · **teaching / done** — 7b01939: root README now lists the 11 languages (8 in beta), the Sarvam products used and the demo video. Edited in vision's area at the owner's request. Docs only. Root 24 and teaching 66 tests pass. Vision should sync from main.
 
 - 27/12/2026, 20:19:21 IST · **teaching / done** — aaa8784: notes played over the guru stop it in every step and count from their beginning, and the tail of a judged note is no longer a new try. Lessons are split into Basics and Music, three tunes per instrument in short parts, followed in the browser. Optional single voice in every language. Guitar tunes add C4 and D4 on string 2, flute adds low Dha (111110). Contract unchanged. Root 24 and teaching 74 tests pass. Vision should sync from main.
+
+- 27/12/2026, 20:24:37 IST · **teaching / done** — 0ef8f92: Aparna is the default voice in every language, by the owner's choice. Each language's own voice is still available in Settings. Root 24 and teaching 74 tests pass.
