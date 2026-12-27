@@ -91,12 +91,23 @@ export function direct(view, {now, seen, pose, values, holes, saved, key, hole, 
   if (text) banner(view, text, good)
 }
 
-// Guitar: numbers on the fretting fingertips, and a ring on the one this note needs. It shows which finger to use, not whether it is on the right fret.
+// Guitar: numbers on the fretting fingertips, and a ring on the one this note needs. Once the neck is found, the string and the place to press are marked on it.
 const TIPS = ['index', 'middle', 'ring', 'little']
-export function strings(view, {now, hands, finger, key, text, good}) {
+export function strings(view, {now, hands, finger, place = null, key, text, good}) {
   const {width: w, height: h} = view.canvas, beat = (Math.sin(now / 170) + 1) / 2
-  for (const {role, tips} of hands) if (role === 'fretting') TIPS.forEach((name, i) => {
-    const p = tips[name], used = name === finger
+  const far = h => Math.hypot(h.tips.index[0] - place.spot[0], h.tips.index[1] - place.spot[1])
+  // With one hand in the picture its role is unknown, but the hand at the marked fret is the fretting one.
+  const near = place?.spot && !hands.some(h => h.role) ? hands.filter(h => h.tips.index && far(h) < place.gap * 4).sort((a, b) => far(a) - far(b))[0] : null
+  if (place) {
+    outlined(view, place.line, 5, C.good)
+    if (place.spot) {
+      const r = Math.max(13, Math.min(24, place.gap * .3)), tip = (near || hands.find(h => h.role === 'fretting'))?.tips[finger]
+      if (tip && !good && Math.hypot(tip[0] - place.spot[0], tip[1] - place.spot[1]) > place.gap) path(view, [tip, place.spot], 5, C.line, [4, 14])
+      view.beginPath(); view.arc(...place.spot, r + beat * 5, 0, 7); view.lineWidth = 12; view.strokeStyle = C.ink; view.stroke(); view.lineWidth = 6; view.strokeStyle = good ? C.good : C.line; view.stroke()
+    } else { view.beginPath(); view.arc(...place.line[0], 12 + beat * 4, 0, 7); view.lineWidth = 5; view.strokeStyle = C.line; view.stroke() }
+  }
+  for (const h of hands) if (h.role === 'fretting' || h === near) TIPS.forEach((name, i) => {
+    const p = h.tips[name], used = name === finger
     if (!p) return
     view.beginPath(); view.arc(...p, used ? 21 + beat * 4 : 12, 0, 7); view.fillStyle = used ? C.good : C.ink; view.fill()
     view.lineWidth = 4; view.strokeStyle = used ? C.ink : C.line; view.stroke()

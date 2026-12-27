@@ -120,7 +120,7 @@ export function buildLesson(id, {locale = SOURCE_LOCALE, saHz} = {}) {
     checks: lesson.checks ? checkLines(locale, lesson.instrument) : null,
     tuned: id === 'bansuri-sa-01' ? t['common.tuned'] : null,
     // What the guru may say about the hold while a note is practised, when the video shows a lasting reason.
-    tips: flute && !lesson.checks && !lesson.tune ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
+    tips: flute && !lesson.checks ? Object.fromEntries(TIP_KEYS.map(k => [k, t['check.' + k]])) : null,
     steps: lesson.steps.map(([kind, key, diagram = null, check = null, more = {}]) =>
       ({kind, diagram, check, ...more, text: t[key.includes('.') ? key : id + '.' + key]}))
   }

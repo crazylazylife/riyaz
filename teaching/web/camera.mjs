@@ -2,7 +2,7 @@
 // Measuring belongs to prototype/vision.mjs. This file only feeds it and draws the learner's mirror.
 import {hear} from './tone.mjs'
 import {tap} from './tap.mjs'
-import {clearFaces, closing, fingering, onGuitar, posture} from './posture.mjs'
+import {clearFaces, closing, fingering, onGuitar, placeOnNeck, posture} from './posture.mjs'
 import {direct as arrows, strings} from './directions.mjs'
 
 let savedAt = -Infinity
@@ -17,11 +17,23 @@ let onSound = null
 export const everyBlock = fn => { onSound = fn } // the unprocessed microphone, block by block
 export const hasVideo = () => !!(stream && video)
 export const canSee = () => !!(stream && models)
-export async function open({sight = true} = {}) {
+const PICTURE = {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}
+// One request after another: the lesson may want the microphone and the picture at the same moment.
+let queue = Promise.resolve()
+export const open = options => queue = queue.catch(() => {}).then(() => start(options))
+async function start({sight = true} = {}) {
   if (stream && (video || !sight)) return
+  if (stream) { // the microphone is already on. The picture joins it, and a note that is sounding is not lost.
+    const mine = opening, media = await navigator.mediaDevices.getUserMedia({video: PICTURE})
+    if (mine !== opening) return media.getTracks().forEach(t => t.stop())
+    media.getTracks().forEach(t => stream.addTrack(t))
+    video = Object.assign(document.createElement('video'), {srcObject: media, muted: true, playsInline: true})
+    await video.play()
+    return loadModels(mine)
+  }
   close()
   const mine = ++opening
-  const media = await navigator.mediaDevices.getUserMedia({video: sight && {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'},
+  const media = await navigator.mediaDevices.getUserMedia({video: sight && PICTURE,
     audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}})
   if (mine !== opening) return media.getTracks().forEach(t => t.stop())
   stream = media
@@ -33,8 +45,10 @@ export async function open({sight = true} = {}) {
   await Promise.all([video?.play(), audio.resume()])
   tap(audio, mic, 2048, (x, t) => { if (mine === opening) onSound?.(x, t, rate) }).catch(e => mine === opening && console.warn('Notes over the guru may be missed.', e))
   const rate = audio.sampleRate
-  if (!sight) return
-  // Without the models the microphone still works, so sound steps can be confirmed.
+  if (sight) return loadModels(mine)
+}
+// Without the models the microphone still works, so sound steps can be confirmed.
+async function loadModels(mine) {
   try { tools = await import('./vision/vision.mjs'); const loaded = await tools.load(); if (mine === opening) models = {...loaded, face: {detect: c => ({detections: clearFaces(loaded.face.detect(c).detections)})}} } catch (e) { console.warn('Camera checks unavailable. Run setup.sh at the root.', e) }
 }
 export function close() {
@@ -64,7 +78,7 @@ export function look({check, calibrate = check === 'fingers', holes = null, dire
   if (guitar) { // in the raw picture a right-handed player's neck points to the right
     hands ??= tools.guitarTracker({headstock: guitar.lefty ? 'left' : 'right'})
     const found = hands.detect(still, models, now), values = onGuitar(found)
-    strings(view, {now, hands: found.hands, finger: guitar.finger, ...direction(values)})
+    strings(view, {now, hands: found.hands, finger: guitar.finger, place: placeOnNeck(found.neck, guitar.fret, guitar.string), ...direction(values)})
     return values
   }
   const seen = tools.analyse(still, models), face = models.face.detect(still).detections

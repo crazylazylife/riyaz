@@ -87,6 +87,8 @@ Each instrument has two sections. Basics teaches the notes. Music has three tune
 
 - Flute: Hot Cross Buns, Mary Had a Little Lamb (three-note version), a short turn of Raag Bhupali with low Dha. Guitar: an evening tune written for this course, Ode to Joy, Mary Had a Little Lamb. The last two add C and D on the second string.
 - web/follow.mjs waits for each right note and marks a wrong one. It does not judge rhythm. All of it runs in the browser, without Sarvam.
+- The camera follows the fingers in tunes too. Flute: the note's hole pattern on the video, and an arrow on a wrong finger once a note has been due for 1.2 s, spoken if it lasts. Guitar: the string and the place behind the fret are marked on the learner's own neck, when prototype/neck.mjs finds it. That is a mark to aim for. The sound decides, and no finger on the guitar is called wrong.
+- The picture joins the open microphone, so turning the camera on does not lose a note. Without a camera the tune goes on by sound.
 - Add a tune with one `tune(...)` line in lessons/index.mjs, written as note:beats, plus its title and introduction in each language.
 
 ## Playing over the guru

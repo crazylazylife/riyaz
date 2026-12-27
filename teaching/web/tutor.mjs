@@ -161,7 +161,7 @@ function screen(id) {
   scrollTo(0, 0)
 }
 const shut = () => { camera.close(); ears.close() }
-function leave() { turn++; cutIn = null; holding = following = false; busy = 0; running = null; paused = false; ears.cancel(); abort?.abort(); hush(); raise(); guide.playing = guide.good = false; $('ear').classList.remove('hearing'); $('sky').hidden = true; $('lesson').classList.remove('hearing'); $('checks').hidden = true }
+function leave() { turn++; cutIn = null; holding = following = false; guide.trying = Infinity; busy = 0; running = null; paused = false; ears.cancel(); abort?.abort(); hush(); raise(); guide.playing = guide.good = false; $('ear').classList.remove('hearing'); $('sky').hidden = true; $('lesson').classList.remove('hearing'); $('checks').hidden = true }
 $('home').onclick = () => { leave(); shut(); screen('setup') }
 $('where').onclick = () => showPath()
 $('prev').onclick = () => otherLesson(-1)
@@ -228,14 +228,18 @@ async function openLesson(id, step = 0, again = false) {
 }
 function otherLesson(delta) { detour = null; const id = course[course.indexOf(lesson.lessonId) + delta]; id ? openLesson(id) : showPath() }
 /* ---------- the learner's video, open from the first check to the last note ---------- */
-const sight = new Sight(), guide = {fret: null, check: undefined, holes: null, items: [], playing: false, hz: null, tuned: -Infinity, sounded: -Infinity}
+const sight = new Sight(), guide = {fret: null, string: 1, trying: -Infinity, check: undefined, holes: null, items: [], playing: false, hz: null, tuned: -Infinity, sounded: -Infinity}
 let frame = {n: 0, values: null}, watching = false
 const tips = () => lesson.checks || lesson.tips
-async function openSight() {
-  try { await camera.open(); wanted = true; declined = false } catch { return false }
+let opening = null // one request at a time
+const openSight = () => opening ??= turnOn().finally(() => { opening = null })
+async function turnOn() {
+  try { await camera.open() } catch { declined = true; return false }
+  if (!camera.hasVideo()) return false // closed again meanwhile
+  wanted = true; declined = false
   $('problem').textContent = ''
   if ($('lesson').hidden) { camera.close(); return false }
-  watch(); overhear(); showCam()
+  watch(); overhear(); showCam(); mirror()
   return true
 }
 function showCam() {
@@ -244,14 +248,15 @@ function showCam() {
   $('cam').textContent = on ? ui.camOn : ui.camOff
   $('cam').setAttribute('aria-pressed', on)
 }
+const SETTLE = 1200
 const SHAPED = ['show', 'play', 'reflect', 'tune'] // steps in which a note is formed with the hands
 // What matters now, most important first. While the learner only listens or sings, the flute is followed and nothing is corrected.
 function watchFor(step) {
   sight.clear(); sight.said = {}
   guide.check = undefined
-  if (lesson.instrument === 'guitar') { guide.items = CHECKS[step.check] || (lesson.targets.length && SHAPED.includes(step.kind) ? ['bothHands'] : []); return }
+  if (lesson.instrument === 'guitar') { guide.items = CHECKS[step.check] || (lesson.targets.length && SHAPED.includes(step.kind) ? ['inView'] : []); return }
   guide.items = step.check ? CHECKS[step.check] || (['blow', 'breaths'].includes(step.check) ? ['level', 'head'] : [])
-    : step.kind === 'tune' ? ['level', 'head'] : lesson.targets.length && SHAPED.includes(step.kind) ? ['level', 'holes', 'near', 'lips', 'head'] : [] // in a tune the fingers move too fast to be corrected
+    : lesson.targets.length && SHAPED.includes(step.kind) ? ['level', 'holes', 'near', 'lips', 'head'] : []
 }
 async function watch() {
   if (watching) return
@@ -262,10 +267,12 @@ async function watch() {
       let shown = null
       if (!isPlaying() && !isSpeaking()) { const {hz} = camera.listen(); if (hz) guide.sounded = start; if (hz && guide.hz && Math.abs(1200 * Math.log2(hz / guide.hz)) < 35) guide.tuned = start }
       const calibrate = guide.check === 'fingers' || !!(aiming && session.current.kind === 'show' && !isSpeaking() && !busy)
-      const values = camera.look({guitar: lesson.instrument === 'guitar' && {lefty: choice.lefty, finger: {1: 'index', 3: 'ring'}[guide.fret]}, calibrate, check: guide.check || (aiming && n % 4 === 0 ? 'lips' : undefined), holes: aiming ? guide.holes : null, direction: v => {
+      const values = camera.look({guitar: lesson.instrument === 'guitar' && {lefty: choice.lefty, finger: {1: 'index', 3: 'ring'}[guide.fret], fret: guide.fret, string: guide.string}, calibrate, check: guide.check || (aiming && n % 4 === 0 ? 'lips' : undefined), holes: aiming ? guide.holes : null, direction: v => {
         if (v.roll?.request || v.roll?.saved) sight.clear() // turned on purpose
         else sight.push(start, v)
-        const f = sight.fault(start, guide.items), tuned = start - guide.tuned < 500, good = tuned || !!guide.good
+        // Between the notes of a tune fingers are on their way. They are corrected only when a note has been due for a while.
+        const moving = session.current.kind === 'tune' && start - guide.trying < SETTLE
+        const f = sight.fault(start, moving ? guide.items.filter(i => i === 'level' || i === 'head') : guide.items), tuned = start - guide.tuned < 500, good = tuned || !!guide.good
         // The right sound is better proof than the camera, so then no finger or lip is corrected.
         // Any note at all means the flute is at the lips, whatever the camera has lost sight of.
         shown = f && !(good && !['raise', 'lower', 'head'].includes(f.key)) && !(f.unseen && start - guide.sounded < 3000) ? f : null
@@ -318,6 +325,7 @@ function draw(note) {
   const target = lesson.instrument === 'bansuri' && SHAPED.includes(session.current.kind) && lesson.targets.find(t => t.note === note)
   if ((target?.holes || null) !== guide.holes) sight.clear()
   guide.fret = lesson.instrument === 'guitar' && SHAPED.includes(session.current.kind) ? lesson.frets?.[note] ?? null : null
+  guide.string = lesson.strings?.[note] ?? 1
   guide.holes = target?.holes || null; guide.hz = lesson.targets.find(t => t.note === note)?.hz
   mirror()
 }
@@ -723,6 +731,8 @@ function tuneControls(primary) {
 async function showTune(step, mine, again) {
   showNotes(partNotes(), 0); tuneControls()
   cutIn = joinIn()
+  guide.trying = Infinity // the learner is only listening, so no finger is corrected yet
+  if (!declined && !camera.hasVideo()) openSight().then(() => mine === turn && tuneControls())
   if (again) $('say').textContent = step.text
   else {
     if (!await say(step)) await wait(step.text.length * 45)
@@ -737,16 +747,20 @@ async function playTune(heard = null, tries = 0) {
   leave(); told = 'heard'
   const mine = turn, notes = partNotes(), last = session.step === lesson.steps.length - 1
   showNotes(notes, 0); draw(notes[0].note)
+  if (!declined && !camera.hasVideo()) { // the note that brought us here goes on being heard meanwhile
+    const seen = openSight()
+    if (!camera.isOpen()) { $('note').textContent = ui.loading; await seen; if (mine !== turn) return }
+  }
   if (!camera.isOpen()) {
     $('note').textContent = ui.loadingMic
-    if (declined || !await openSight()) try { await camera.open({sight: false}) } catch { if (mine === turn) { $('note').textContent = ui.noAccess; tuneControls(true) } return }
+    try { await camera.open({sight: false}) } catch { if (mine === turn) { $('note').textContent = ui.noAccess; tuneControls(true) } return }
     if (mine !== turn) return
     overhear()
   }
   tuneControls()
   const follow = new Follow(notes)
   if (heard) for (let t = heard.since; t < performance.now(); t += 50) if (follow.at === 0) follow.push({timeMs: t, hz: heard.hz, rms: heard.rms})
-  const show = () => { showNotes(notes, follow.at, follow.missed); if (follow.goal) { draw(follow.goal.note); $('note').textContent = ui.follow } }
+  const show = () => { guide.trying = performance.now(); showNotes(notes, follow.at, follow.missed); if (follow.goal) { draw(follow.goal.note); $('note').textContent = ui.follow } }
   show(); $('sky').style.setProperty('--garland', $('garland').offsetHeight + 'px'); $('sky').hidden = false; $('lesson').classList.add('hearing')
   following = guide.playing = true
   let helped = 0, waitFrom = performance.now()
@@ -759,6 +773,13 @@ async function playTune(heard = null, tries = 0) {
     const {hz, rms} = camera.listen(), result = follow.push({timeMs: now, hz, rms})
     showPitch(hz, follow.goal?.hz || hz)
     if (result) { waitFrom = now; if (result !== 'wrong') helped = 0; show() } else if (hz) waitFrom = Math.max(waitFrom, now - 3000)
+    // A finger that stays wrong: the arrow is on the video, and after a while the guru says it too. Then the time to try starts again.
+    const line = now - waitFrom > 4000 && !hz ? spokenTip() : null
+    if (line) {
+      following = false; await tell(line); await calm(200)
+      if (mine !== turn) return
+      $('say').textContent = session.current.text; following = true; waitFrom = performance.now(); continue
+    }
     // Nothing for a while: play the note that is due, twice at most, then wait quietly.
     if (now - waitFrom > 7000 && helped < 2) {
       helped++; following = false
@@ -768,7 +789,7 @@ async function playTune(heard = null, tries = 0) {
     }
   }
   if (mine !== turn) return
-  showPitch(null)
+  guide.trying = Infinity; showPitch(null)
   $('note').textContent = `${follow.clean} / ${notes.length}`
   await wait(700) // let the last note ring
   if (mine !== turn) return
@@ -802,11 +823,12 @@ function ready() {
 async function begin(withReference = true, heard = null) {
   leave(); session.resume()
   const mine = turn
-  const video = !declined && !camera.hasVideo() && !(heard && camera.isOpen()) // reopening would lose a note that is already sounding
+  const video = !declined && !camera.hasVideo()
   if (video || !camera.isOpen()) {
     $('note').textContent = video ? ui.loading : ui.loadingMic
     controls(pause())
-    if (!video || !await openSight()) try { await camera.open({sight: false}) } catch { }
+    const seen = video && openSight() // joins later when a note is already being heard
+    if (!camera.isOpen()) { await seen; try { await camera.open({sight: false}) } catch { } }
     if (mine !== turn) return
     overhear()
   }

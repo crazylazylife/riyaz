@@ -88,9 +88,10 @@ export const CHECKS = {
   hands: ['bothHands', 'apart']
 }
 // Guitar: only whether both hands can be seen, and lie apart along the neck. Which string or fret a finger is on cannot be told yet, so nothing is said about it.
-export const onGuitar = ({hands, status}) => ({
+export const onGuitar = ({hands, status, neck = null}) => ({
   face: true, flute: true, nearSeen: true, parts: [], // the learner's face may be out of the picture, and there is no flute to look for
   bothHands: status === 'ambiguous' ? null : hands.length === 2 || 'hands',
+  inView: neck || hands.length === 2 ? true : status === 'ambiguous' ? null : 'hands', // enough to mark the place for a note
   apart: hands.length === 2 ? hands.some(h => h.role) || 'apart' : null
 })
 const OPTIONAL = new Set(['far', 'farSeen'])
@@ -214,4 +215,13 @@ export class Sight {
     this.said[f.key] = (this.said[f.key] || 0) + 1; this.saidAt = timeMs
     return f.key
   }
+}
+// Where a note lies on the learner's own neck, from the nut and the fret wires that prototype/neck.mjs found (each line runs from the thick
+// string's side to the thin one's). It is a mark to aim for. The camera cannot see whether a finger presses there, so nothing is judged from it.
+export function placeOnNeck(neck, fret, string = 1) {
+  if (!neck || fret === null || fret === undefined || neck.frets.length < 5) return null
+  const share = .92 - (string - 1) * .84 / 5, at = ([a, b]) => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
+  const wires = [neck.nut, ...neck.frets.map(f => f.line)].map(at), [p, q] = [wires[Math.max(0, fret - 1)], wires[Math.max(1, fret)]]
+  // A finger presses just behind the wire, not on it.
+  return {spot: fret ? [p[0] + (q[0] - p[0]) * .68, p[1] + (q[1] - p[1]) * .68] : null, line: [wires[0], wires[5]], gap: Math.hypot(q[0] - p[0], q[1] - p[1])}
 }

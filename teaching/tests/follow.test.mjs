@@ -37,3 +37,17 @@ test('one voice can be kept in every language, and an unknown one is refused', (
   assert.equal(pickVoice('bn-IN', 'someone_else'), 'aparna_en_edtech')
   assert.equal(voiceLike('hi-IN', 'aparna_en_edtech', 'bn-IN'), 'aparna_en_edtech')
 })
+test('the place for a guitar note is on its string, just behind its fret, and needs a neck in view', async () => {
+  const {onGuitar, placeOnNeck} = await import('../web/posture.mjs')
+  const wire = x => [[x, 100], [x, 200]], neck = {nut: wire(900), frets: [800, 706, 617, 533, 454].map(x => ({line: wire(x)}))}
+  const f = placeOnNeck(neck, 1, 1), d = placeOnNeck(neck, 3, 2)
+  assert.ok(f.spot[0] > 800 && f.spot[0] < 850 && f.spot[1] > 180, 'fret 1, thin string')
+  assert.ok(d.spot[0] > 617 && d.spot[0] < 660 && d.spot[1] > 165 && d.spot[1] < 180, 'fret 3, second string')
+  assert.equal(placeOnNeck(neck, 0, 1).spot, null, 'an open string needs no finger')
+  assert.equal(placeOnNeck(null, 1), null); assert.equal(placeOnNeck(neck, null), null)
+  assert.equal(onGuitar({hands: [{}], status: 'one', neck}).inView, true)
+  assert.equal(onGuitar({hands: [{}], status: 'one'}).inView, 'hands')
+})
+test('flute tunes carry the finger tips the guru may say', () => {
+  assert.ok(buildLesson('bansuri-tune-buns', {saHz: 554.37}).tips.lift)
+})
