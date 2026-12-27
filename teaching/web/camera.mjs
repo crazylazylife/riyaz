@@ -1,12 +1,13 @@
 // Opens the camera and microphone for posture checks. Frames are read in this tab and dropped: nothing is stored or sent.
 // Measuring belongs to prototype/vision.mjs. This file only feeds it and draws the learner's mirror.
+import {log, warn} from './log.mjs'
 import {hear} from './tone.mjs'
 import {tap} from './tap.mjs'
 import {clearFaces, closing, fingering, onGuitar, placeOnNeck, posture} from './posture.mjs'
 import {direct as arrows, strings} from './directions.mjs'
 
 let savedAt = -Infinity
-let hands, scan, stream, audio, analyser, samples, video, tools, models, opening = 0
+let hands, scan, stream, audio, analyser, samples, video, tools, models, ready, opening = 0
 export const canvas = document.createElement('canvas')
 canvas.width = 960; canvas.height = 540; canvas.className = 'mirror'
 const view = canvas.getContext('2d')
@@ -43,13 +44,28 @@ async function start({sight = true} = {}) {
   const mic = audio.createMediaStreamSource(media)
   mic.connect(analyser)
   await Promise.all([video?.play(), audio.resume()])
-  tap(audio, mic, 2048, (x, t) => { if (mine === opening) onSound?.(x, t, rate) }).catch(e => mine === opening && console.warn('Notes over the guru may be missed.', e))
-  const rate = audio.sampleRate
+  tap(audio, mic, 2048, (x, t) => { if (mine === opening) onSound?.(x, t, rate) }).catch(e => mine === opening && warn('Notes over the guru may be missed.', e))
+  const rate = audio.sampleRate, used = media.getAudioTracks()[0]?.getSettings?.() || {}
+  log('microphone', {rate, echo: used.echoCancellation, noise: used.noiseSuppression, gain: used.autoGainControl, sight})
   if (sight) return loadModels(mine)
+}
+// Loads the models and looks at one empty picture, which is the slow part of the first frame. Called before a lesson is chosen,
+// so that tracking is there as soon as the camera is. No permission is needed for it.
+export function prepare() {
+  return ready ??= (async () => {
+    const from = performance.now(), since = () => Math.round(performance.now() - from)
+    tools = await import('./vision/vision.mjs')
+    const loaded = await tools.load(), loadedMs = since(), blank = document.createElement('canvas')
+    blank.width = 960; blank.height = 540; blank.getContext('2d').fillRect(0, 0, 960, 540)
+    for (const m of [loaded.hands, loaded.face, loaded.lips]) m?.detect(blank)
+    log('tracking models', {loadedMs, warmMs: since(), lips: !!loaded.lips})
+    return loaded
+  })().catch(e => { ready = null; throw e })
 }
 // Without the models the microphone still works, so sound steps can be confirmed.
 async function loadModels(mine) {
-  try { tools = await import('./vision/vision.mjs'); const loaded = await tools.load(); if (mine === opening) models = {...loaded, face: {detect: c => ({detections: clearFaces(loaded.face.detect(c).detections)})}} } catch (e) { console.warn('Camera checks unavailable. Run setup.sh at the root.', e) }
+  const from = performance.now()
+  try { const loaded = await prepare(); log('tracking ready', {waitedMs: Math.round(performance.now() - from)}); if (mine === opening) models = {...loaded, face: {detect: c => ({detections: clearFaces(loaded.face.detect(c).detections)})}} } catch (e) { warn('Camera checks unavailable. Run setup.sh at the root.', e) }
 }
 export function close() {
   scan = hands = undefined

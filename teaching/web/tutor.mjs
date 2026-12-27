@@ -1,6 +1,7 @@
 import {fields, flute, groundOf, guitar} from './diagrams.mjs'
 import * as camera from './camera.mjs'
 import * as ears from './ears.mjs'
+import {log, logging, warn} from './log.mjs'
 import {practise as listenHere} from './practice.mjs'
 import {KEYS, nearestKey} from './keys.mjs'
 import {CHECKS, Gate, Sight, Steady} from './posture.mjs'
@@ -126,7 +127,7 @@ async function changeKey(options, text) {
 }
 $('keyForm').onsubmit = e => { e.preventDefault(); changeKey({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: $('key').value.trim()})}) }
 $('dropKey').onclick = () => changeKey({method: 'DELETE'}, 'Removed. The shared credits are used again.')
-get('/api/tutor/usage').then(({own}) => { showKey(own); if (own) $('ownKey').open = true }).catch(() => {})
+get('/api/tutor/usage').then(({own, logging: on}) => { logging(on); showKey(own); if (own) $('ownKey').open = true }).catch(() => logging(false))
 /* ---------- settings: open at any time, and a lesson goes on where it was ---------- */
 let before = '', where = false
 const state = () => [choice.locale, choice.voice, choice.lefty].join()
@@ -207,6 +208,7 @@ async function showPath() {
     return li
   }))
   screen('path')
+  camera.prepare().catch(e => warn('Tracking could not be prepared.', e))
 }
 
 /* ---------- lesson ---------- */
@@ -219,7 +221,10 @@ async function openLesson(id, step = 0, again = false) {
   lesson = next; session = new Session(lesson); explained.clear()
   if (step) session.go(step)
   screen('lesson') // first, because the camera only opens for a lesson on screen
-  if (wanted && !camera.hasVideo()) { $('say').textContent = ''; $('note').textContent = ui.loading; await openSight() } // allowed earlier in this visit
+  log('lesson', {id, step, locale: choice.locale, voice: choice.voice, saHz: choice.saHz, doubts: !!lesson.doubts})
+  // Lessons with notes show the fingers on the video from the first step. The first lesson asks for the camera itself.
+  if (!declined && !camera.hasVideo() && lesson.targets.length) openSight().then(() => { if (lesson === next && !$('lesson').hidden && $('note').textContent === ui.loading) stepNote() })
+  else if (wanted && !camera.hasVideo()) { $('say').textContent = ''; $('note').textContent = ui.loading; await openSight() } // allowed earlier in this visit
   if (lesson !== next || $('lesson').hidden) return
   const at = course.indexOf(id)
   for (const [b, text, to] of [['prev', ui.prevLesson, at - 1], ['next', ui.nextLesson, at + 1]]) { $(b).textContent = text; $(b).hidden = !course[to] }
@@ -234,7 +239,9 @@ const tips = () => lesson.checks || lesson.tips
 let opening = null // one request at a time
 const openSight = () => opening ??= turnOn().finally(() => { opening = null })
 async function turnOn() {
-  try { await camera.open() } catch { declined = true; return false }
+  const from = performance.now()
+  try { await camera.open() } catch (e) { declined = true; warn('The camera did not open.', e); return false }
+  log('camera', {open: camera.hasVideo(), tracking: camera.canSee(), ms: Math.round(performance.now() - from)})
   if (!camera.hasVideo()) return false // closed again meanwhile
   wanted = true; declined = false
   $('problem').textContent = ''
@@ -258,9 +265,23 @@ function watchFor(step) {
   guide.items = step.check ? CHECKS[step.check] || (['blow', 'breaths'].includes(step.check) ? ['level', 'head'] : [])
     : lesson.targets.length && SHAPED.includes(step.kind) ? ['level', 'holes', 'near', 'lips', 'head'] : []
 }
+// Every few seconds: how fast the picture is measured, and in what share of the frames each thing was seen.
+const seen = {n: 0, ms: 0, from: 0, of: {}}
+let fault = ''
+function tally(ms, values, shown) {
+  const now = performance.now()
+  if (!seen.n) seen.from = now
+  seen.n++; seen.ms += ms
+  for (const k of ['face', 'flute', 'nearSeen', 'farSeen', 'bothHands', 'inView']) if (values?.[k] === true) seen.of[k] = (seen.of[k] || 0) + 1
+  const name = shown ? shown.key + (shown.hole ?? '') : ''
+  if (name !== fault) log('shown on video', {what: fault = name})
+  if (now - seen.from < 5000) return
+  log('tracking', {fps: Number((seen.n / (now - seen.from) * 1000).toFixed(1)), frameMs: Math.round(seen.ms / seen.n), measured: !!values, seen: Object.fromEntries(Object.entries(seen.of).map(([k, n]) => [k, Number((n / seen.n).toFixed(2))]))})
+  Object.assign(seen, {n: 0, ms: 0, of: {}})
+}
 async function watch() {
   if (watching) return
-  watching = true
+  watching = true; seen.n = 0
   try {
     for (let n = 0; camera.hasVideo() && !$('lesson').hidden; n++) {
       const start = performance.now(), aiming = guide.holes && guide.items.length
@@ -283,10 +304,11 @@ async function watch() {
         return {key: shown?.key, hole: shown?.hole, text, also, good: good && !shown, words: {roll: ui['dir.roll'], rollLift: ui['dir.rollLift'], rollBack: ui['dir.rollBack']}}
       }})
       frame = {n: frame.n + 1, values}
+      tally(performance.now() - start, values, shown)
       // While a note is being played the microphone needs its turn, so the picture is measured less often.
       await wait(Math.max(guide.playing ? 70 : 30, 90 - (performance.now() - start)))
     }
-  } catch (e) { console.warn('Tracking stopped.', e) } finally { watching = false }
+  } catch (e) { warn('Tracking stopped.', e) } finally { watching = false }
 }
 async function nextFrame(mine) {
   const {n} = frame
@@ -347,7 +369,7 @@ function picture(note) {
 }
 function controls(...buttons) {
   const all = buttons.filter(Boolean), main = all.findIndex(b => b[2])
-  if (lesson.doubts && !ears.isOpen()) all.splice(main < 0 ? all.length : main, 0, [ui.ask, () => attend()])
+  if (lesson.doubts && !(ears.isOpen() && canCutIn())) all.splice(main < 0 ? all.length : main, 0, [ui.ask, () => attend()])
   $('controls').replaceChildren(...all.map(([text, act, primary]) => {
     const b = document.createElement('button')
     b.textContent = text; b.onclick = act
@@ -357,6 +379,7 @@ function controls(...buttons) {
 }
 async function say(line) {
   $('say').textContent = line.text
+  log('says', {text: line.asked ? 'an answer' : line.text.slice(0, 60), voice: !!line.speechUrl})
   return speak(line.speechUrl)
 }
 // A correction must stay up long enough to read when there is no voice.
@@ -377,6 +400,10 @@ const move = delta => {
 const backButton = () => session.step > 0 && [ui.back, () => move(-1)]
 
 // again: the learner has already heard this step's line, for example before asking a doubt.
+function stepNote() {
+  const step = session.current
+  $('note').textContent = !step.speechUrl ? ui.noVoice : opening && !camera.canSee() ? ui.loading : camera.canSee() && guide.items.length && !step.check ? lesson.instrument === 'guitar' ? ui.trackingGuitar : ui.tracking : !camera.hasVideo() && !declined ? ui.privacy : ''
+}
 async function showStep(again = false) {
   leave(); told = again === 'heard' ? again : !!again // 'heard': the note has been played too
   const mine = turn, step = session.current, last = session.step === lesson.steps.length - 1
@@ -388,8 +415,9 @@ async function showStep(again = false) {
     return li
   }))
   $('garland').hidden = !session.playing && !step.span; $('garland').classList.toggle('tune', !!step.span)
+  log('step', {at: session.step, kind: step.kind, check: step.check, again, camera: camera.hasVideo(), tracking: camera.canSee(), microphone: camera.isOpen(), ears: ears.isOpen()})
   watchFor(step); showCam()
-  $('note').textContent = !step.speechUrl ? ui.noVoice : camera.canSee() && guide.items.length && !step.check ? lesson.instrument === 'guitar' ? ui.trackingGuitar : ui.tracking : !camera.hasVideo() && !declined ? ui.privacy : ''
+  stepNote()
   draw(step.note || lesson.targets[step.span?.[0] || 0]?.note)
   if (step.check) return showCheck(step, mine, again)
   if (step.span) return showTune(step, mine, again)
@@ -416,12 +444,12 @@ async function showStep(again = false) {
   await calm(again ? 1500 : step.kind === 'sing' ? 3000 : 700)
   if (mine === turn) session.playing ? begin() : move(1)
 }
-// A note played at any moment is taken as an attempt, not talked over. While singing, a voice could be taken for the instrument.
+// The guru can be cut short only in the steps where the learner plays. While it explains or shows, it finishes its line: any stray
+// sound used to start that step again, and it never ended. Questions are heard there between the lines, or with the button.
+const canCutIn = () => ['play', 'tune'].includes(session.current.kind) || !!SOUNDS[session.current.check]
 function joinIn() {
-  const {kind, span} = session.current, last = session.step === lesson.steps.length - 1
-  if (span) return heard => playTune(heard)
-  if (lesson.tune || !lesson.targets.length || kind === 'sing') return null
-  return session.playing ? heard => begin(false, heard) : heard => playAlong(last, heard)
+  if (session.current.span) return heard => playTune(heard)
+  return session.playing ? heard => begin(false, heard) : null
 }
 /* ---------- checking the body by camera, and the breath by ear ---------- */
 const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -476,7 +504,7 @@ async function showCheck(step, mine, again) {
   $('note').textContent = sound ? '' : ui.watching
   const items = sound ? null : CHECKS[step.check], gate = sound ? null : new Gate(items)
   const breaths = sound ? SOUNDS[step.check]() : null
-  cutIn = hush // playing already: no need to hear the rest
+  cutIn = sound ? hush : null // playing already: no need to hear the rest
   let speaking = true, spokenAt = 0, tries = 0, asked = null, steady = null, left = 0
   const show = () => sound
     ? checklist(breaths.count > 1 ? ['1', '2', '3', '4', '5'] : [ui[step.check === 'tune' ? 'item.tune' : 'item.tone']], i => i < breaths.done, breaths.done)
@@ -508,7 +536,7 @@ async function showCheck(step, mine, again) {
       const heard = sound && camera.listen()
       if (step.check === 'tune') { $('sky').hidden = false; $('lesson').classList.add('hearing'); showPitch(heard.hz, lesson.openHz) }
       const finished = sound ? breaths.push(now, heard) : steady ? steady.push(now, values || {}) : gate.push(now, values || {})
-      if ((sound ? breaths.done : gate.done.size) !== before) { show(); spokenAt = now; tries = 0 }
+      if ((sound ? breaths.done : gate.done.size) !== before) { log('check', {step: step.check, done: sound ? breaths.done : [...gate.done]}); show(); spokenAt = now; tries = 0 }
       if (steady) { // count down on the list, and fill the item as the hold grows
         const held = steady.held(now), seconds = held ? Math.max(1, Math.ceil((1 - held) * steady.holdMs / 1000)) : 0
         $('checks').style.setProperty('--held', held)
@@ -521,6 +549,7 @@ async function showCheck(step, mine, again) {
         continue
       }
       if (finished) {
+        log('check passed', {step: step.check})
         $('note').textContent = sound ? ui.heard : ui.confirmed
         const praise = lesson.checks.good
         if (last) { controls(backButton(), [ui.finish, () => move(1), true]); return }
@@ -535,6 +564,7 @@ async function showCheck(step, mine, again) {
       if (advice?.unseen && advice.item === asked && gate.skip(asked)) show()
       else if (advice) {
         asked = advice.unseen ? advice.item : null
+        log('check advice', {step: step.check, ...advice, tries: tries + 1})
         if (++tries > TRIES) { $('note').textContent = ui.unsure; onward(true); spokenAt = Infinity } else {
           speaking = true
           tell(lesson.checks[advice.key]).then(() => { speaking = false; spokenAt = performance.now() })
@@ -562,32 +592,35 @@ function showEar() {
 async function listenAlways() {
   if (!lesson.doubts || muted) return showEar()
   const maxHz = choice.instrument === 'bansuri' ? Math.min(340, choice.saHz * .72) : 300, before = turn
-  if (!ears.isOpen()) try { await ears.open({maxHz, onTalk: () => attend(true), guru: level}) } catch (e) { console.warn('Speaking needs the button here.', e) }
+  if (!ears.isOpen()) try { await ears.open({maxHz, onTalk: () => attend(true), guru: level}) } catch (e) { warn('Speaking needs the button here.', e) }
   if ($('lesson').hidden || muted) return ears.close()
   // The pitch microphone opens with it, so a note is noticed at any moment of the lesson.
   if (ears.isOpen() && !camera.isOpen()) try { await camera.open({sight: false}) } catch { }
   if ($('lesson').hidden) return shut()
   overhear()
   showEar()
-  if (ears.isOpen()) [...$('controls').children].find(b => b.textContent === ui.ask)?.remove()
+  if (ears.isOpen() && canCutIn()) [...$('controls').children].find(b => b.textContent === ui.ask)?.remove()
   // The step may have finished talking while the microphone was opening.
   if (before === turn && told && ears.isOpen() && !session.current.check) showStep(told)
 }
 // Someone spoke. Hold everything, find out what was meant, then act on it or go on as if nothing had happened.
 async function attend(spoken = false) {
   if (busy || !lesson?.doubts || $('lesson').hidden || (spoken && idleTalk >= CROWD)) return
+  if (spoken && !canCutIn() && (isSpeaking() || isPlaying())) return log('speech ignored', {why: 'the guru is teaching'})
   const me = busy = ++words, handsFree = ears.isOpen(), loud = isSpeaking() || isPlaying(), before = $('note').textContent
   const seeing = !$('checks').hidden
   const doing = paused ? 'paused' : isSpeaking() ? 'speaking' : isPlaying() ? 'playing' : running?.listening || following ? 'waiting' : seeing ? 'checking' : 'idle'
+  log('someone speaks', {spoken, doing})
   const gone = () => me !== busy
   lower(); $('note').textContent = ui.askNow; $('ear').classList.add('hearing')
   const redo = running?.listening ? running : null
   if (redo) { turn++; abort?.abort() } // talking is not an attempt at the note
   const goOn = async text => {
+    log('goes on', {why: text || 'not for the guru'})
     if (text) { $('note').textContent = text; await wait(1500); if (gone()) return }
     busy = 0; raise(); $('ear').classList.remove('hearing'); $('note').textContent = before
     if (!handsFree) ears.close()
-    if (redo) redo.along ? showStep(told) : takeTurn(false, redo.previousHz)
+    if (redo) takeTurn(false, redo.previousHz)
   }
   try { if (!handsFree) await ears.open({}) } catch { return gone() || goOn(ui.cannot) }
   if (gone()) return
@@ -598,6 +631,7 @@ async function attend(spoken = false) {
   if (own && echoes >= 2) { ears.ownVoice(); return goOn('') } // known by now: nothing is sent
   $('ear').classList.remove('hearing')
   let reply
+  const from = performance.now()
   try {
     const q = new URLSearchParams({lesson: lesson.lessonId, step: session.step, locale: choice.locale, voice: choice.voice, doing, called: spoken ? 0 : 1, own: own ? 1 : 0, follow: choice.follow ? 1 : 0, same: choice.same ? 1 : 0})
     const r = await fetch('/api/tutor/ask?' + q, {method: 'POST', headers: {'Content-Type': 'audio/wav'}, body: clip, signal: AbortSignal.timeout(20000)})
@@ -605,6 +639,7 @@ async function attend(spoken = false) {
     reply = await r.json()
   } catch (e) { return gone() || goOn(e.message === '402' ? ui.keyRefused : ui.cannot) }
   if (gone()) return
+  log('answer', {action: reply.action, note: reply.note, part: reply.part, ms: Math.round(performance.now() - from), clip: clip.size})
   if (own && reply.action === 'ignore') { echoes++; ears.ownVoice() }
   idleTalk = reply.action === 'ignore' && spoken && !reply.echo && !own ? idleTalk + (reply.quiet ? 0 : 1) : 0
   if (idleTalk >= CROWD) showEar()
@@ -613,7 +648,7 @@ async function attend(spoken = false) {
   act(reply)
 }
 async function act({action, question, note, part, answer, locale}) {
-  const inTurn = !!running && !running.along, before = told, said = `${ui.youAsked}: ${question}`
+  const inTurn = !!running, before = told, said = `${ui.youAsked}: ${question}`
   const back = () => inTurn ? takeTurn(true) : showStep(action.startsWith('play_') ? 'heard' : before)
   const waiting = session.current.check === 'camera' && !camera.isOpen() && !refused, open = () => { leave(); openCamera(turn) }
   const simple = {
@@ -634,7 +669,7 @@ async function act({action, question, note, part, answer, locale}) {
     await wait(250)
     if (mine === turn) await sample(note, action === 'play_slowly' ? 2 : 1)
     if (inTurn) { await calm(300); if (mine === turn) takeTurn(false); return }
-  } else await tell(answer)
+  } else await tell({...answer, asked: true}) // its words stay out of the log
   await calm(900)
   if (mine === turn) back()
 }
@@ -679,10 +714,12 @@ function overhear() {
     }
     const found = join?.push(t, spectrum(all), playingHz())
     if (found && awaited?.turn === turn && Math.abs(1200 * Math.log2(found.hz / awaited.hz)) > 60) return void (join.run = []) // the last string is still ringing
+    if (found && !canCutIn()) return void (join.run = [])
     if (found) noteHeard(found, isSpeaking() || isPlaying())
   })
 }
 async function noteHeard({hz, since, sure}, over) {
+  log('note heard', {hz: Math.round(hz), over, sure, used: !!cutIn})
   const act = cutIn, mine = turn, right = guide.hz && Math.abs(1200 * Math.log2(hz / guide.hz)) < 35
   if (!act && !over) { // nothing to do with it here, but show that it was heard
     if (right) guide.tuned = performance.now()
@@ -696,7 +733,7 @@ async function noteHeard({hz, since, sure}, over) {
       let still = 0
       for (let i = 0; i < 4; i++) { const now = camera.listen(), off = now.hz ? 1200 * Math.log2(now.hz / hz) : null; if (off !== null && Math.abs(off - 1200 * Math.round(off / 1200)) < 60) { still++; rms = now.rms } await wait(35) }
       if (mine !== turn || busy) { if (!busy) raise(); return }
-      if (still < 2) { join.wrong(performance.now()); raise(); return }
+      if (still < 2) { join.wrong(performance.now()); raise(); return log('note was the guru') }
     }
     join.clear(); hush(); raise()
     if (act !== hush) cutIn = null
@@ -787,7 +824,7 @@ async function playTune(heard = null, tries = 0) {
     if (!camera.isOpen()) { following = false; return showStep('heard') }
     const due = follow.goal, {hz, rms} = camera.listen(), result = follow.push({timeMs: now, hz, rms})
     showPitch(hz, follow.goal?.hz || hz)
-    if (result) { waitFrom = now; if (result !== 'wrong') { helped = 0; explained.add(due.note); before = due.hz } show() } else if (hz) waitFrom = Math.max(waitFrom, now - 3000)
+    if (result) { log('tune', {result, due: due.note, hz: Math.round(hz || 0), at: follow.at, of: notes.length}); waitFrom = now; if (result !== 'wrong') { helped = 0; explained.add(due.note); before = due.hz } show() } else if (hz) waitFrom = Math.max(waitFrom, now - 3000)
     if (!follow.goal) break
     // A note that is new in this lesson: if it does not come by itself, the guru says which finger goes where.
     const hint = lesson.hints?.[follow.goal.note], ringing = hz && before && Math.abs(1200 * Math.log2(hz / before)) < 60
@@ -888,26 +925,10 @@ async function listenFor(goal, previousHz, mine, heard = null) {
   }
   try {
     const result = await practise({lessonId: lesson.lessonId, instrument: lesson.instrument, locale: choice.locale, voice: choice.voice, target: goal, previousHz, heard, phrase: lesson.phrase}, {signal: abort.signal, onPitch})
+    if (result) log('attempt', {want: goal.note, wantHz: Math.round(goal.hz), hz: Math.round(result.hz || 0), holdMs: result.holdMs, pass: result.pass, dropped: mine !== turn})
     if (mine === turn && result?.hz) join?.judged(result.hz)
     return result
   } catch { return null } finally { showPitch(null) }
-}
-// The learner played before being asked. It counts as a try at this lesson's note, and then the step goes on.
-async function playAlong(last, heard) {
-  const step = told
-  leave(); told = step
-  const mine = turn, goal = session.goal()
-  running = {along: true, listening: true}; guide.playing = true
-  $('note').textContent = `${ui.heard}. ${lesson.noteNames[goal.note]}`
-  controls(backButton(), [ui.repeat, () => showStep()], [last ? ui.finish : ui.continue, () => move(1), true])
-  const result = await listenFor(goal, null, mine, heard)
-  if (mine !== turn) return
-  running = null; guide.playing = false; $('sky').hidden = true; $('lesson').classList.remove('hearing')
-  cutIn = again => playAlong(last, again) // the correction can be played over too
-  if (await retune(result?.pass, result, goal)) return
-  if (result?.cue) await tell(result.cue)
-  await calm(300)
-  if (mine === turn) result?.pass && !last ? move(1) : showStep(step ? 'heard' : false)
 }
 // Few flutes are exactly on their printed key, and a learner may have picked the wrong one. Two steady notes in a row, off by the same
 // small amount, mean that the flute is right and we are not. A wrong finger is off by more.

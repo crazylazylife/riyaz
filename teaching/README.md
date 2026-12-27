@@ -96,7 +96,13 @@ Each instrument has two sections. Basics teaches the notes. Music has three tune
 
 ## Playing over the guru
 
-The guru stops when a note is played over its voice, in every step, corrections included. In a simulated room, with one player's recorded flute at its real loudness over the guru's real voice, 28 of 28 notes were noticed while the echo was up to about one and a half times as loud as the flute, and 22 of 28 at about three times, with no false stop in 63 s of the guru alone. It has not been measured in a real room. A note noticed this way counts from its beginning. The guru answers after a note has ended, and the end of a judged note is not taken for a new try. A breathy moment does not end a note.
+The guru can be cut short only in the steps where the learner plays: Play, the parts of a tune, and the first lessons' blowing, tuning and plucking. There it stops when a note is played over its voice, corrections included. While it explains or shows, it finishes its line and ignores notes and speech. Before 27 Dec 2026 any stray sound there started the step again, so a step could go round without end. In a simulated room, with one player's recorded flute at its real loudness over the guru's real voice, 28 of 28 notes were noticed while the echo was up to about one and a half times as loud as the flute, and 22 of 28 at about three times, with no false stop in 63 s of the guru alone. It has not been measured in a real room. A note noticed this way counts from its beginning. The guru answers after a note has ended, and the end of a judged note is not taken for a new try. A breathy moment does not end a note.
+
+## Session logs
+
+On your own machine every visit writes a log to `.data/logs/`, one file per page load, named by local time: steps, what the guru says, notes heard and how they were judged, camera and tracking load times, frames per second, what the camera saw, answers and errors. `<date>-server.log` lists the requests with their status and time. The newest 40 sessions are kept, and Git ignores the folder.
+
+Logs hold events and numbers only, never sound, pictures, the learner's words or keys. With `RIYAZ_PUBLIC=1`, as in the Dockerfile, logging does not exist: no file is written, the address answers with an error and the page sends nothing. The server prints which it is when it starts.
 
 ## Languages
 
@@ -114,7 +120,7 @@ The first guitar lesson covers the parts, the hold, tuning the thinnest string, 
 
 ## Directions on the learner's video
 
-Once the camera is open in a flute lesson it stays open, through every step and into the next lesson, until the learner turns it off at the top or leaves the lessons. web/tutor.mjs runs one tracking loop (watch). web/directions.mjs draws on the video: a line where the flute should be, arrows for the way to move, and the current note's six holes above the fingers. The short six-hole scan is shown the same way, and a saved scan serves every later note while the camera is open.
+The models load while the learner is still choosing a lesson. Every lesson with notes opens the camera at its first step; the first lesson of each instrument asks for it with a button. Once the camera is open in a flute lesson it stays open, through every step and into the next lesson, until the learner turns it off at the top or leaves the lessons. web/tutor.mjs runs one tracking loop (watch). web/directions.mjs draws on the video: a line where the flute should be, arrows for the way to move, and the current note's six holes above the fingers. The short six-hole scan is shown the same way, and a saved scan serves every later note while the camera is open.
 
 - Sight in web/posture.mjs picks one direction at a time. Most of the last 1.8 seconds must agree, and it stays until put right.
 - Hole directions follow the vision module's findings: lifts are read well, covered holes often are not. An unknown hole is never corrected, and a lifted finger is not called badly placed. When the right note sounds, fingers and lips are not corrected.
@@ -128,10 +134,10 @@ Lesson lines, tips and corrections are our own text, bought as speech once and t
 
 ## Speaking to the guru
 
-The learner's hands are on the instrument, so the guru listens whenever a lesson is open. It decides whether something was meant for it, then answers or acts: play the note (again, or slower), say it again, next or previous step, next or previous lesson, look at the hold again, pause, carry on. Anything else goes on as if nothing was said. Listening can be turned off at the top, and then an Ask a doubt button appears.
+The learner's hands are on the instrument, so the guru listens whenever a lesson is open. It decides whether something was meant for it, then answers or acts: play the note (again, or slower), say it again, next or previous step, next or previous lesson, look at the hold again, pause, carry on. Anything else goes on as if nothing was said. While the guru is teaching (see above), speech over its line is ignored. Questions are heard between the lines, or at once with the Ask a doubt button, which is shown in those steps and whenever listening is turned off at the top.
 
 - web/ears.mjs opens a second, echo-cancelled microphone. [Silero VAD](https://github.com/snakers4/silero-vad) (MIT licence, from the @ricky0123/vad-web package, run with onnxruntime-web) finds speech in the browser. web/talk.mjs adds a pitch check, because the model alone mistakes long low flute notes and humming for speech. If the model cannot load, the pitch check works alone.
-- The learner can speak or play over the guru. web/talk.mjs measures how much of the guru's own sound comes back into the microphone, and takes only what is louder for the learner. The guru goes quiet at once and carries on if it was mistaken. Speech that stops together with the guru and repeats its line is treated as its own echo.
+- In the steps where the learner plays, they can speak or play over the guru. web/talk.mjs measures how much of the guru's own sound comes back into the microphone, and takes only what is louder for the learner. The guru goes quiet at once and carries on if it was mistaken. Speech that stops together with the guru and repeats its line is treated as its own echo.
 - A note played over the guru is found by comparing the microphone's spectrum with the guru's own sound (Join in web/talk.mjs). It is taken after about half a second, without pausing the guru first. In simulated rooms with 12 real voice lines and a real flute tone there were no false alarms. A normal note was heard in 12 of 12 at low and moderate echo, but in 4 of 12 with very loud speakers. Headphones avoid this.
 - The answer comes in the language the learner spoke: any language that has lessons. Lessons stay in the language chosen under Settings unless the learner asks to change it. Settings can turn this off.
 - Sarvam's streaming speech recognition has its own voice detection, but it would need the open microphone sent to it all the time. Here only clips with speech leave the browser, after the page has said so.

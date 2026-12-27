@@ -2,6 +2,7 @@
 // Silero, a small open model, finds speech here in the tab. Sound is held in memory for a moment only,
 // and a clip is handed over only when someone has spoken.
 import {Question, Talk, voice, wav} from './talk.mjs'
+import {log, warn} from './log.mjs'
 import {tap} from './tap.mjs'
 const RATE = 16000, BLOCK = 512 // what the model expects
 const BEFORE = 1300 // ms kept from before speech was noticed, so that the first words are not lost
@@ -20,7 +21,7 @@ async function silero() {
 export async function open({maxHz, onTalk = () => {}, guru = () => 0}) {
   close()
   const mine = ++opening
-  model ??= silero().catch(e => { console.warn('Voice detector unavailable, using pitch only.', e); return null })
+  model ??= silero().catch(e => { warn('Voice detector unavailable, using pitch only.', e); return null })
   const media = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: false}})
   const ear = await model
   if (mine !== opening) return media.getTracks().forEach(t => t.stop())
@@ -36,11 +37,12 @@ export async function open({maxHz, onTalk = () => {}, guru = () => 0}) {
         state = result.stateN; heard.p = result.output.data[0]
       } else heard.p = heard.hz && heard.rms > .008 ? .9 : 0
       if (mine === opening) hear(now, data, heard, onTalk, out)
-    }).catch(e => console.warn('Listening stopped for one moment.', e))
+    }).catch(e => warn('Listening stopped for one moment.', e))
   })
   if (mine !== opening) return
   await ctx.resume()
   live = mine === opening
+  log('listening for speech', {live, detector: !!ear, maxHz: Math.round(talk.maxHz)})
 }
 function hear(now, data, heard, onTalk, guru) {
   blocks.push({now, data})

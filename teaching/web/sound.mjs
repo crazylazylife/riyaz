@@ -1,3 +1,4 @@
+import {log, warn} from './log.mjs'
 import {tap} from './tap.mjs'
 // Reference notes are made in the browser, so practice costs no credits. Voice comes from the server.
 let ctx
@@ -17,7 +18,7 @@ const bus = c => {
   if (!master) {
     master = c.createGain(); meter = c.createAnalyser(); meter.fftSize = 4096; wave = new Float32Array(4096)
     master.connect(meter).connect(c.destination)
-    tap(c, master, SIZE, (x, t) => listener?.(x, t)).catch(e => console.warn('Notes over the guru may be missed.', e))
+    tap(c, master, SIZE, (x, t) => listener?.(x, t)).catch(e => warn('Notes over the guru may be missed.', e))
   }
   return master
 }
@@ -43,9 +44,11 @@ export function speak(url) {
   return new Promise(resolve => {
     const a = new Audio(url), c = context(), source = c.createMediaElementSource(a)
     source.connect(bus(c))
-    a.done = () => { source.disconnect(); resolve(true) }
+    const from = performance.now(), since = () => Math.round(performance.now() - from)
+    a.onplaying = () => { a.onplaying = null; log('voice starts', {waitedMs: since()}) }
+    a.done = () => { log(a.ended ? 'voice ends' : 'voice cut', {ms: since(), at: Number(a.currentTime.toFixed(1)), of: Number((a.duration || 0).toFixed(1))}); source.disconnect(); resolve(true) }
     a.onended = () => { if (voice === a) voice = null; a.done() }
-    a.onerror = () => { if (voice === a) voice = null; resolve(false) }
+    a.onerror = () => { log('voice failed', {ms: since(), code: a.error?.code}); if (voice === a) voice = null; resolve(false) }
     voice = a
     a.play().catch(e => { if (e.name !== 'AbortError') resolve(false) }) // paused while someone talks is not a failure
   })
@@ -84,6 +87,7 @@ function pluck(c, hz, at, seconds) {
 }
 export function playNotes(instrument, sequence, onNote = () => {}) {
   hush()
+  log('guru plays', {notes: sequence.length, hz: Math.round(sequence[0].hz)})
   sounding = sequence[0].hz
   const c = context(), make = instrument === 'guitar' ? pluck : flute
   let at = c.currentTime + 0.05

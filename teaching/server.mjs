@@ -37,7 +37,7 @@ async function body(req) {
 }
 
 // A plain (req, res) handler, so the main app can mount /tutorial/ and /api/ on its own origin.
-export function createHandler({speech, coach, doubts, budget, sarvam, visitors, open = false}, {perMinute = visitors.perMinute, now = Date.now} = {}) {
+export function createHandler({speech, coach, doubts, budget, sarvam, visitors, logs = null, open = false}, {perMinute = visitors.perMinute, now = Date.now} = {}) {
   Object.assign(visitors, {perMinute, now})
   const limitRate = (req, cost) => { if (!visitors.allow(req, cost)) throw new HttpError(429, 'Too many attempts, wait a moment') }
   const locale = q => {
@@ -70,7 +70,15 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       if (!clipSeconds(clip)) throw new HttpError(400, 'Send up to 20 seconds of 16 kHz mono WAV')
       limitRate(req)
       if (!doubts.ready(mine)) throw new HttpError(503, 'Doubts are unavailable')
-      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1', follow: q.get('follow') === '1', same: q.get('same') === '1', sarvam: mine})) } catch (e) { console.warn('doubt: ' + e.message); refused(); throw new HttpError(503, 'Doubts are unavailable') }
+      try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1', follow: q.get('follow') === '1', same: q.get('same') === '1', sarvam: mine})) } catch (e) { console.warn('doubt: ' + e.message); logs?.server('doubt: ' + e.message); refused(); throw new HttpError(503, 'Doubts are unavailable') }
+    }
+    // Session logs, only while developing on our own machine. On the public link this does not exist.
+    if (url.pathname === '/api/tutor/log' && logs) {
+      if (req.method !== 'POST') throw new HttpError(405, 'Use POST')
+      let sent
+      try { sent = JSON.parse((await bytes(req, 'application/json', 400_000)).toString('utf8')) } catch (e) { throw e.status ? e : new HttpError(400, 'Invalid JSON') }
+      if (!logs.session(sent ?? {})) throw new HttpError(400, 'Not a session log')
+      res.writeHead(204); return res.end()
     }
     // A visitor's own Sarvam key. It is checked without spending anything, then kept only in their browser.
     if (url.pathname === '/api/tutor/key' && req.method !== 'GET') {
@@ -92,7 +100,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Use GET')
     if (url.pathname.startsWith('/api/v1/speech/')) {
       let audio
-      try { audio = await speech.get(url.pathname.slice(15), mine) } catch (e) { console.warn('speech: ' + e.message); refused(); throw new HttpError(503, 'Speech unavailable') }
+      try { audio = await speech.get(url.pathname.slice(15), mine) } catch (e) { console.warn('speech: ' + e.message); logs?.server('speech: ' + e.message); refused(); throw new HttpError(503, 'Speech unavailable') }
       if (!audio) throw new HttpError(404, 'Unknown speech')
       res.writeHead(200, {'Content-Type': 'audio/mpeg', 'Content-Length': audio.length, 'Cache-Control': (mine.own ? 'private' : 'public') + ', max-age=31536000, immutable'})
       return res.end(audio)
@@ -118,7 +126,7 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
     if (url.pathname === '/api/tutor/usage') {
       if (open) return json({sarvam: mine.ready() ? 'on' : 'off', own: !!mine.own}) // how much is left is nobody else's business
       const s = budget.read()
-      return json({own: !!mine.own, sarvam: sarvam.ready() ? 'on' : 'off', spent: s.total, kinds: s.kinds, leftToday: budget.left()})
+      return json({logging: !!logs, own: !!mine.own, sarvam: sarvam.ready() ? 'on' : 'off', spent: s.total, kinds: s.kinds, leftToday: budget.left()})
     }
     if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found')
 
@@ -134,9 +142,13 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
     res.end(req.method === 'HEAD' ? undefined : reply.data)
   }
   return async (req, res) => {
+    if (logs && req.url.startsWith('/api/') && !req.url.startsWith('/api/tutor/log')) { // the path only: no query, no body
+      const from = performance.now()
+      res.on('finish', () => logs.server(`${req.method} ${req.url.split('?')[0]} ${res.statusCode} ${Math.round(performance.now() - from)}ms`))
+    }
     try { await route(req, res, new URL(req.url, 'http://localhost')) } catch (e) {
       const status = e.status || (e instanceof URIError || e instanceof TypeError ? 400 : 500)
-      if (status === 500) console.error(e)
+      if (status === 500) { console.error(e); logs?.server('error: ' + e.stack) }
       if (res.headersSent) return res.destroy()
       res.writeHead(status, {'Content-Type': 'application/json', Connection: status === 413 ? 'close' : 'keep-alive'})
       res.end(JSON.stringify({error: status === 500 ? 'Internal error' : e.message}))
@@ -146,10 +158,11 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   loadEnv()
-  const s = services({log: m => console.warn(m)})
+  const s = services({log: m => console.warn(m), logs: path('./.data/logs/')})
   const port = Number(process.env.PORT) || 8787, host = process.env.HOST || (s.open ? '0.0.0.0' : '127.0.0.1')
   createServer(createHandler(s)).listen(port, host, () => {
     console.log(`Riyaz tutorial on http://${host}:${port}/tutorial/`)
     console.log(s.sarvam.ready() ? `Sarvam on. ${s.budget.left()} credits left today.` : 'Sarvam off. Lessons run with on-screen text and prepared corrections.')
+    console.log(s.logs ? `Session logs in ${s.logs.dir}` : 'Session logs off.')
   })
 }
