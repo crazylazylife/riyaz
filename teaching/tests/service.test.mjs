@@ -41,7 +41,7 @@ async function start({key = '', send, data = folder(), rewrite = true, ...option
 }
 
 test('the chosen guru voices are the defaults', () => {
-  assert.deepEqual(['en-IN', 'hi-IN', 'bn-IN'].map(l => pickVoice(l)), ['aparna_en_edtech', 'shruti_hi_edtech', 'arnab_bn_conversation'])
+  assert.deepEqual(['en-IN', 'hi-IN', 'bn-IN'].map(l => pickVoice(l)), Array(3).fill('aparna_en_edtech'))
   assert.equal(voiceLike('bn-IN', 'aparna_en_edtech', 'en-IN'), 'arnab_bn_conversation')
   assert.equal(voiceLike('bn-IN', 'kalpit_en_edtech', 'en-IN'), 'arnab_bn_conversation')
   assert.equal(voiceLike('hi-IN', 'kalpit_en_edtech', 'en-IN'), 'ratan_hi_documentary')

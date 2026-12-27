@@ -13,11 +13,12 @@ import {Breaths, Rings} from './tone.mjs'
 
 const $ = id => document.getElementById(id)
 const get = async url => { const r = await fetch(url); if (!r.ok) throw Error((await r.json()).error); return r.json() }
-const choice = {instrument: 'bansuri', locale: 'en-IN', voice: null, saHz: null, follow: true, same: false, lefty: false, voices: {}}
+const GURU = 'aparna_en_edtech' // the guru in every language, as in src/voices.mjs
+const choice = {instrument: 'bansuri', locale: 'en-IN', voice: null, saHz: null, follow: true, same: true, oneVoice: GURU, lefty: false, voices: {}}
 // Choices stay in this browser. The learner's own Sarvam key is never among them.
 const KEPT = 'riyaz.settings'
-try { const k = JSON.parse(localStorage.getItem(KEPT)) || {}; for (const n of ['locale', 'saHz', 'follow', 'same', 'oneVoice', 'lefty', 'voices']) if (k[n] !== undefined && k[n] !== null) choice[n] = k[n] } catch { }
-const keep = () => { try { const {locale, saHz, follow, same, oneVoice, lefty, voices} = choice; localStorage.setItem(KEPT, JSON.stringify({locale, saHz, follow, same, oneVoice, lefty, voices})) } catch { } }
+try { const k = JSON.parse(localStorage.getItem(KEPT)) || {}; for (const n of ['locale', 'saHz', 'follow', 'lefty', 'voices']) if (k[n] !== undefined && k[n] !== null) choice[n] = k[n]; if (k.guru !== undefined) { choice.same = !!k.guru; choice.oneVoice = k.guru } } catch { }
+const keep = () => { try { const {locale, saHz, follow, same, oneVoice, lefty, voices} = choice; localStorage.setItem(KEPT, JSON.stringify({locale, saHz, follow, guru: same ? oneVoice : null, lefty, voices})) } catch { } }
 const completed = new Map() // lesson id → 'done' | 'visited', this tab only
 let languages = [], ui = {}, lesson, session
 let turn = 0 // raised whenever the learner moves, so late audio and results are ignored
@@ -60,7 +61,7 @@ function chooseLanguage(locale) {
   $('beta').hidden = !beta
   const one = choice.same && languages.some(l => l.voices.includes(choice.oneVoice)) ? choice.oneVoice : null
   Object.assign(choice, {locale, voice: one || (voices.includes(kept) ? kept : voices[0])})
-  radios($('voices'), 'voice', [...new Set([choice.voice, ...voices])].sort().map(v => [v, v[0].toUpperCase() + v.slice(1, v.indexOf('_'))]), choice.voice, v => { choice.voice = v; if (choice.same) choice.oneVoice = v; else choice.voices[locale] = v })
+  radios($('voices'), 'voice', [...new Set([choice.voice, ...(choice.same ? [GURU] : []), ...voices])].sort().map(v => [v, v[0].toUpperCase() + v.slice(1, v.indexOf('_'))]), choice.voice, v => { choice.voice = v; if (choice.same) choice.oneVoice = v; else choice.voices[locale] = v })
 }
 $('choices').onchange = e => {
   if (e.target.name === 'instrument') { choice.instrument = e.target.value; $('tonic').hidden = choice.instrument === 'guitar' }
@@ -135,7 +136,7 @@ $('set').onclick = () => {
   if (!$('lesson').hidden) { leave(); told = where }
   choosing = true; $('settings').showModal()
 }
-$('same').onchange = e => { choice.same = e.target.checked; choice.oneVoice = choice.same ? choice.voice : null; chooseLanguage(choice.locale) }
+$('same').onchange = e => { choice.same = e.target.checked; choice.oneVoice = choice.same ? GURU : null; chooseLanguage(choice.locale) }
 $('follow').onchange = e => { choice.follow = e.target.checked }
 $('lefty').onchange = e => { choice.lefty = e.target.checked; camera.forget() }
 let choosing = false

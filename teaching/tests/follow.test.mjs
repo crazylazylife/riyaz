@@ -34,6 +34,6 @@ test('every tune is cut into parts that cover it, with playable notes', () => {
 })
 test('one voice can be kept in every language, and an unknown one is refused', () => {
   assert.equal(pickVoice('bn-IN', 'aparna_en_edtech'), 'aparna_en_edtech')
-  assert.equal(pickVoice('bn-IN', 'someone_else'), 'arnab_bn_conversation')
+  assert.equal(pickVoice('bn-IN', 'someone_else'), 'aparna_en_edtech')
   assert.equal(voiceLike('hi-IN', 'aparna_en_edtech', 'bn-IN'), 'aparna_en_edtech')
 })

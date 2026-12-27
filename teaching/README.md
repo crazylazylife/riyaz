@@ -78,7 +78,7 @@ Limits in web/posture.mjs come from one experienced player's clip and were tried
 
 - Settings holds the lesson language, the guru's voice, replying in the spoken language, left-handed guitar and the visitor's own Sarvam key. All but the key are kept in this browser.
 - web/keys.mjs lists 25 flute keys, long and short flutes, C sharp included. "Find it by listening" names the key from the learner's Sa. In the Sa lesson, two steady notes 30 to 145 cents from the chosen key make the guru adopt the flute's own Sa and say so.
-- Keep the same voice in every language: off by default. Any Bulbul persona can speak any of the languages. Three voices were tried in five languages on 27 Dec 2026. Saaras understood at least 14 of 15 words in each sample, and the pitch range stayed close to the native voices. Accent was not judged. Lines in a kept voice are bought when first played, because voices/ holds each language's own voice.
+- Aparna is the guru in every language by default, the owner's choice on 27 Dec 2026. Turning off "Keep the same voice in every language" gives each language its own voice. Any Bulbul persona can speak any of the languages. Three voices were tried in five languages on 27 Dec 2026. Saaras understood at least 14 of 15 words in each sample, and the pitch range stayed close to the native voices. Accent was not judged. Outside English, Aparna's lines are bought when first played, because voices/ holds each language's own voice.
 - Bengali lines and all spoken answers use a livelier delivery (temperature 0.8). Fixed English and Hindi lesson lines keep 0.5, so lines already bought are not bought again.
 
 ## Basics and Music

@@ -1,4 +1,6 @@
-// Bulbul v4 Flash personas tagged for each language. The first is the default.
+// The guru's voice in every language unless the learner chooses otherwise: the owner's choice by ear, 27 Dec 2026.
+export const GURU = 'aparna_en_edtech'
+// Bulbul v4 Flash personas tagged for each language. The first is used when the learner wants each language's own voice.
 // Aparna and Shruti were chosen by ear on 25 Dec 2026, and Arnab for Bengali on 27 Dec. The other languages still need a listening check: npm run prepare-content audition
 export const VOICES = {
   'en-IN': {language: 'English', script: 'Latin', label: 'English', voices: ['aparna_en_edtech', 'kalpit_en_edtech']},
@@ -26,7 +28,7 @@ export function voiceLike(locale, voice, from) {
 }
 // Any persona can speak any language (Sarvam's docs, and a test of three voices in five languages on 27 Dec 2026), so a learner may keep one voice throughout.
 const ALL = new Set(Object.values(VOICES).flatMap(v => v.voices))
-export const pickVoice = (locale, wanted) => ALL.has(wanted) ? wanted : VOICES[locale].voices[0]
+export const pickVoice = (_locale, wanted) => ALL.has(wanted) ? wanted : GURU
 
 // True when the letters are mostly in the script that language is written in.
 export function inScript(text, locale) {
