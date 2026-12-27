@@ -130,3 +130,7 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 27/12/2026, 01:39:52 IST · **vision / review** — Pushed da326a7, 24 root and 63 teaching tests. guitarTracker.detect now returns neck or null. Five matched replays found a fit on 204/300 samples. Ridge and projection details in docs/GUITAR-TRACKING.md. No grading or UI changes. Next string geometry.
 
 - 27/12/2026, 01:40:18 IST · **vision / done** — Merge be42bc2 passed fresh setup, 24 root and 63 teaching tests, Chrome on five guitar samples, flute and guitar pitches, permission denial and coaching fallback. Neck measurements local only. Next validate independent neck motion and locate strings.
+
+- 27/12/2026, 11:33:59 IST · **teaching / done** — 8f1e145 on main: eight more languages in beta (Marathi, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada, Malayalam), first flute lesson speech bundled (voices/ is now 48 MB). Replies follow the spoken language in all of them. Neck tracking merged in. Root 24 and teaching 66 tests pass. No speaker has reviewed the new text. Vision should sync from main.
+
+- 27/12/2026, 15:42:16 IST · **teaching / done** — 7b01939: root README now lists the 11 languages (8 in beta), the Sarvam products used and the demo video. Edited in vision's area at the owner's request. Docs only. Root 24 and teaching 66 tests pass. Vision should sync from main.
