@@ -1,50 +1,71 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ad2d1c">
-<title>Riyaz · Your first bansuri and guitar lessons</title>
-<meta name="description" content="A patient guru in your browser. It speaks your language, watches your hands, listens to each note and tells you what to fix.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5358">
+<title>Riyaz · Learn bansuri and guitar</title>
+<meta name="description" content="A guru for beginners on bansuri and guitar. It speaks your language, watches your hands and listens to every note.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/tutorial/fonts/tiro-devanagari-hindi/index.css"><link rel="stylesheet" href="/tutorial/fonts/tiro-bangla/index.css">
-<link rel="stylesheet" href="/tutorial/fonts/tiro-tamil/index.css"><link rel="stylesheet" href="/tutorial/fonts/tiro-telugu/index.css">
-<link rel="stylesheet" href="/tutorial/fonts/tiro-kannada/index.css"><link rel="stylesheet" href="/tutorial/fonts/tiro-gurmukhi/index.css">
-<link rel="stylesheet" href="/tutorial/style.css"><link rel="stylesheet" href="/tutorial/welcome.css">
-<header><b>Riyaz</b><a href="/tutorial/">Open lessons</a></header>
+<link rel="preload" href="/tutorial/type/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tutorial/welcome.css">
+
+<header>
+  <a class="name" href="/">Riyaz</a>
+  <nav aria-label="Page"><a class="demo" href="https://drive.google.com/file/d/1J12Bo514hOeYwOC4puwCABB_nwXc7VNS/view" target="_blank" rel="noopener">Watch the demo</a><a href="/tutorial/">Open lessons</a></nav>
+</header>
 
 <main>
-  <section id="hero">
-    <div>
-      <h1>Learn your first notes from a guru who listens</h1>
-      <p>Riyaz teaches bansuri and guitar from the very beginning. It speaks your language, watches your hands, hears each note and tells you what to fix.</p>
-      <nav aria-label="Start learning"><a class="go" href="/tutorial/?instrument=bansuri">Start with bansuri</a><a class="go" href="/tutorial/?instrument=guitar">Start with guitar</a></nav>
-      <p><a href="https://drive.google.com/file/d/1J12Bo514hOeYwOC4puwCABB_nwXc7VNS/view" target="_blank" rel="noopener">Watch the 47-second demo</a></p>
+  <section id="bansuri">
+    <h1><span>Play your</span> <span>first note</span></h1>
+    <div class="intro">
+      <p>Riyaz is a guru for beginners on bansuri and guitar. It speaks your language, watches your hands and listens to every note.</p>
+      <a class="go" href="/tutorial/?instrument=bansuri">Learn bansuri</a><a class="go line" href="/tutorial/?instrument=guitar">Learn guitar</a>
     </div>
-    <div class="painting ground-1"><img src="/tutorial/art/guru-poster.webp" width="800" height="720" alt="The guru, a man in a blue shirt, playing a bansuri"></div>
+    <div id="flute" role="group" aria-label="A bansuri you can play">
+      <div class="shade"></div>
+      <div class="cane"><i class="node" style="left:9%"></i><i class="thread" style="left:14%"></i><i class="thread thin" style="left:18.4%"></i><i class="mouth"></i><i class="thread" style="left:33%"></i><i class="node" style="left:87.5%"></i><i class="thread" style="left:90%"></i></div>
+      <div id="holes"></div>
+    </div>
+    <div class="try"><button type="button" id="phrase">Play a phrase</button><p>Or press a hole and hold it. Slide along to glide between notes.</p></div>
   </section>
 
-  <section id="voices" aria-labelledby="voicesTitle">
-    <h2 id="voicesTitle">Hear the guru in your language</h2>
-    <div id="tongues"></div>
-    <blockquote id="line" aria-live="polite">Choose a language to hear how a first lesson begins.</blockquote>
+  <section id="guitar">
+    <div class="words">
+      <h2>Or six strings</h2>
+      <p>Start with one open string. A few lessons later you are playing a tune, and the guru tells you which finger goes on which fret.</p>
+      <a class="go" href="/tutorial/?instrument=guitar">Learn guitar</a>
+    </div>
+    <div id="body">
+      <div class="rose"></div><div class="neck"></div><div class="bridge"></div>
+      <canvas id="strings" role="img" aria-label="Six guitar strings. Drag across them to strum."></canvas>
+    </div>
+    <div class="try"><button type="button" id="strum">Strum</button><p>Or drag across the strings.</p></div>
   </section>
 
-  <section aria-labelledby="howTitle">
-    <h2 id="howTitle">How it teaches you</h2>
-    <ul id="how">
-      <li><div class="painting ground-2" id="shows"></div><h3>It shows you</h3><p>One small step at a time, spoken aloud, with a picture of where each finger goes.</p></li>
-      <li><div class="painting ground-1" id="watches"></div><h3>It watches your hands</h3><p>Your camera shows you as in a mirror, with marks on the picture when your hold needs a change.</p></li>
-      <li><div class="painting ground-3" id="listens"></div><h3>It listens</h3><p>Play a note and it tells you if you were high, low or right. Ask a question aloud and it answers.</p></li>
-    </ul>
+  <section id="tongues">
+    <h2>A guru who speaks your language</h2>
+    <p>Press a greeting to hear how a first lesson begins.</p>
+    <div id="hello"></div>
+    <blockquote id="line" aria-live="polite"></blockquote>
   </section>
 
-  <section id="before" aria-labelledby="beforeTitle">
-    <h2 id="beforeTitle">Before you begin</h2>
-    <dl>
-      <div><dt>What you need</dt><dd>A six-hole bansuri or a guitar, and a computer with a camera and a microphone.</dd></div>
-      <div><dt>Your privacy</dt><dd>Camera video stays on your device. When you speak to the guru, that short clip goes to Sarvam to be understood.</dd></div>
-      <div><dt>Sarvam credits</dt><dd>The guru’s voice runs on Sarvam. On the next page you can add your own Sarvam key to use your own credits.</dd></div>
-    </dl>
-    <a class="go" href="/tutorial/">Choose your instrument</a>
+  <section id="hears">
+    <h2>It hears what you play</h2>
+    <ol id="lesson">
+      <li><svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path class="gap" d="M0 80H400V146C360 150 340 138 300 144S230 152 190 145 120 138 90 150 40 190 0 200Z"/><path class="aim" d="M0 80H400"/><path class="pitch" d="M0 200C40 190 60 162 90 150S150 138 190 145 260 150 300 144 360 150 400 146"/></svg><h3>You play</h3><p>You aim for Sa, the red line. Your note lands a little under it.</p></li>
+      <li><svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path class="aim" d="M0 80H400"/><g id="voice"></g></svg><h3>The guru answers</h3><p>It tells you the note was low, and gives you one thing to change.</p></li>
+      <li><svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path class="aim" d="M0 80H400"/><path class="pitch" d="M0 146C50 146 70 84 120 78S190 82 230 80 330 80 400 80"/></svg><h3>You try again</h3><p>Hold it steady on the line and the lesson moves on to the next note.</p></li>
+    </ol>
+  </section>
+
+  <section id="begin">
+    <h2>Bring an instrument. The guru is ready.</h2>
+    <div class="facts">
+      <p><b>You need</b> a six-hole bansuri or a guitar, and a computer with a camera and microphone.</p>
+      <p><b>Your video</b> stays on your device. When you ask a question aloud, that short clip goes to Sarvam to be understood.</p>
+      <p><b>The voice</b> runs on Sarvam credits. You can add your own Sarvam key on the next page.</p>
+    </div>
+    <a class="go" href="/tutorial/">Open lessons</a>
   </section>
 </main>
+<footer><p>Riyaz means daily practice.</p><a href="https://github.com/crazylazylife/riyaz" target="_blank" rel="noopener">Code on GitHub</a></footer>
 <script type="module" src="/tutorial/welcome.mjs"></script>
 </html>
