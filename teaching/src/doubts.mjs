@@ -55,6 +55,7 @@ const PLAIN = [
   ['play_note', /^(can you |could you |please )?play (it|that|the note|the sound|this)?( one more time| once more| again)( please)?$|^(एक बार )?(फिर से|दोबारा) (बजाइए|बजाओ|सुनाइए|सुनाओ)$|^(আবার|আরেকবার) (বাজান|শোনান)$/iu],
   ['play_note', /^((can|could|would) you |please )*(play|repeat|replay) (me )?(the |this |that )?(whole )?(tune|song|melody|part)( for me)?( one more time| once more| again)?( please)?$|^(यह |ये |पूरी )?(धुन|गाना) (एक बार )?(फिर से|दोबारा) (बजाइए|बजाओ|सुनाइए|सुनाओ)$|^(সুরটা|সুর|গানটা) (আবার|আরেকবার) (বাজান|শোনান)$/iu],
   ['next_step', /^(ok |okay )?(next|next step|go on|move on|go to the next step)( please)?$|^(आगे|आगे बढ़िए|आगे चलिए|अगला)$|^(এগিয়ে চলুন|পরেরটা)$/iu],
+  ['next_step', /^((can|could) (you|we) |please |lets |let us |i want to )*(move|go|skip|continue)( on| ahead)? to (the )?next (section|part|step)( please)?$|^((the )?next (section|part)|skip( this| it)?( step| section| part)?|move ahead)( please)?$|^(अगला|अगले) (भाग|हिस्सा|हिस्से)( पर चलिए| पर चलो)?$|^পরের (অংশ|ধাপ)(ে চলুন|ে চলো|ে যান)?$/iu],
   ['previous_step', /^(go back|previous step|go back one step|go to the previous step)( please)?$|^(पीछे|पीछे चलिए)$|^(পিছনে চলুন)$/iu],
   ['next_lesson', /^(go to the |the )?next lesson( please)?$|^अगला पाठ$|^পরের পাঠ$/iu],
   ['previous_lesson', /^(go (back )?to the |the )?previous lesson( please)?$|^पिछला पाठ$|^আগের পাঠ$/iu],

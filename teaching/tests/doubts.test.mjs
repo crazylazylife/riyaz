@@ -151,6 +151,8 @@ test('the guru never just promises to play', async () => {
 test('everyday requests need no model, and anything longer still goes to it', async () => {
   const able = actionsFor(LESSONS.find(l => l.id === 'bansuri-sa-01'), 4)
   for (const [said, action] of [['Play that again, please.', 'play_note'], ['Next!', 'next_step'], ['Check my stance again', 'check_again'], ['एक बार फिर से बजाइए।', 'play_note'], ['আগের পাঠ', 'previous_lesson'], ['Hold on', 'pause'], ['Every other note. Can you play the song, A Guy?', 'play_note']]) assert.equal(plainRequest(said, able), action, said)
+  for (const said of ['Go to the next section, please.', 'Can you move to the next section?', 'Skip this part', "Let's move on to the next step", 'अगला भाग', 'পরের অংশে চলুন']) assert.equal(plainRequest(said, able), 'next_step', said)
+  for (const said of ['What is in the next section?', 'Skip the rope']) assert.equal(plainRequest(said, able), null, said)
   for (const said of ['Play Re again', 'Can you play it slower?', 'Can you play Re?', 'What comes next?', 'Wait for me at the station', 'Stop it, Rahul']) assert.equal(plainRequest(said, able), null, said)
   const s = await start({question: 'Next step please'})
   assert.equal((await (await s.ask(clip(1))).json()).action, 'next_step'); assert.equal(s.calls.length, 1)

@@ -92,7 +92,7 @@ svg text{font:20px var(--plain);fill:currentColor}svg .line{stroke:var(--ink);st
 .skin{fill:#c98a5c}.cloth{fill:var(--leaf)}.lip,.lipfill{fill:#a34a3a}.inside{fill:#6b4423}.feature,.crease,.lead{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}.crease{stroke-width:2;opacity:.55}.lead{stroke-width:2}
 .stream{fill:none;stroke:var(--night);stroke-width:6;stroke-linecap:round}.flow{stroke-dasharray:14 12;animation:flow .7s linear infinite}@keyframes flow{to{stroke-dashoffset:-26}}
 svg text.number{fill:var(--white);font-weight:700}
-.mirror{display:block;transform:scaleX(-1);width:50%;object-fit:cover;border-left:3px solid var(--ink);background:var(--ink)}
+.mirror{position:relative;overflow:hidden;transform:scaleX(-1);width:50%;border-left:3px solid var(--ink);background:var(--ink)}.mirror video,.mirror canvas{display:block;width:100%;height:100%;object-fit:cover}.mirror video+canvas{position:absolute;inset:0}
 .seeing #scene>svg{width:50%;max-height:none;padding:0 clamp(6px,1.5vw,20px)}.seeing #say{font-size:clamp(20px,2.2vw,28px)}
 #checks{list-style:none;margin:0;padding:0;display:flex;border-top:3px solid var(--ink);background:var(--cloud)}
 #checks li{flex:1;display:flex;gap:9px;align-items:center;justify-content:center;padding:10px 8px;min-width:0;line-height:1.25}

@@ -9,7 +9,11 @@ import {direct as arrows, strings} from './directions.mjs'
 let savedAt = -Infinity
 let hands, scan, stream, audio, analyser, samples, video, tools, models, ready, opening = 0
 export const canvas = document.createElement('canvas')
-canvas.width = 960; canvas.height = 540; canvas.className = 'mirror'
+canvas.width = 960; canvas.height = 540
+// What the learner sees: the camera's own video at its full speed, and over it the marks, redrawn whenever a frame has been measured.
+export const picture = document.createElement('div')
+picture.className = 'mirror'; picture.append(canvas)
+const show = media => { video = Object.assign(document.createElement('video'), {srcObject: media, muted: true, playsInline: true}); picture.replaceChildren(video, canvas); view.clearRect(0, 0, canvas.width, canvas.height) }
 const view = canvas.getContext('2d')
 const still = document.createElement('canvas'), pixels = still.getContext('2d', {willReadFrequently: true})
 
@@ -28,7 +32,7 @@ async function start({sight = true} = {}) {
     const mine = opening, media = await navigator.mediaDevices.getUserMedia({video: PICTURE})
     if (mine !== opening) return media.getTracks().forEach(t => t.stop())
     media.getTracks().forEach(t => stream.addTrack(t))
-    video = Object.assign(document.createElement('video'), {srcObject: media, muted: true, playsInline: true})
+    show(media)
     await video.play()
     return loadModels(mine)
   }
@@ -38,7 +42,7 @@ async function start({sight = true} = {}) {
     audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}})
   if (mine !== opening) return media.getTracks().forEach(t => t.stop())
   stream = media
-  if (sight) video = Object.assign(document.createElement('video'), {srcObject: media, muted: true, playsInline: true})
+  if (sight) show(media)
   audio = new AudioContext()
   analyser = audio.createAnalyser(); analyser.fftSize = 4096; samples = new Float32Array(4096)
   const mic = audio.createMediaStreamSource(media)
@@ -73,7 +77,7 @@ export function close() {
   opening++
   stream?.getTracks().forEach(t => t.stop())
   audio?.close()
-  if (video) video.srcObject = null
+  if (video) { video.srcObject = null; picture.replaceChildren(canvas) }
   stream = audio = analyser = video = models = null
 }
 export const forget = () => { hands = undefined } // the neck now points the other way
@@ -87,13 +91,14 @@ export function listen() {
 export function look({check, calibrate = check === 'fingers', holes = null, direction = () => null, guitar = null} = {}) {
   if (!video?.videoWidth) return null
   const h = Math.round(960 * video.videoHeight / video.videoWidth), now = performance.now()
-  for (const c of [canvas, still]) { c.width = 960; c.height = h }
+  if (video.paused) video.play().catch(() => {}) // a browser may pause it when the page moves it
+  if (still.height !== h || still.width !== 960) for (const c of [canvas, still]) { c.width = 960; c.height = h }
   pixels.drawImage(video, 0, 0, 960, h)
-  view.drawImage(still, 0, 0)
   if (!models) return null
   if (guitar) { // in the raw picture a right-handed player's neck points to the right
     hands ??= tools.guitarTracker({headstock: guitar.lefty ? 'left' : 'right'})
     const found = hands.detect(still, models, now), values = onGuitar(found)
+    view.clearRect(0, 0, 960, h)
     strings(view, {now, hands: found.hands, finger: guitar.finger, place: placeOnNeck(found.neck, guitar.fret, guitar.string), ...direction(values)})
     return values
   }
@@ -107,6 +112,7 @@ export function look({check, calibrate = check === 'fingers', holes = null, dire
   if (holes) { values.holes = fingering(pose, holes); values.near = closing(values, holes, pose.raised) }
   values.roll = scan.update(frame, seen, pose, now, calibrate)
   if (values.roll.saved) savedAt = now
+  view.clearRect(0, 0, 960, h) // only now, so that the marks never blink while a frame is measured
   arrows(view, {now, seen, pose, values, holes, saved: now - savedAt < 2500, ...direction(values)})
   return values
 }

@@ -30,7 +30,8 @@ export function level() {
 }
 // Someone is talking: the voice stops where it is and notes go quiet, until we know whether it was meant for the guru.
 export function lower(to = .12) { voice?.pause(); if (master) master.gain.setTargetAtTime(to, ctx.currentTime, .03) }
-export function raise() { if (voice?.paused) voice.play().catch(() => {}); if (master) master.gain.setTargetAtTime(1, ctx.currentTime, .03) }
+// It goes on from just before the word it stopped in.
+export function raise() { if (voice?.paused) { if (voice.currentTime > .5) voice.currentTime -= .5; voice.play().catch(() => {}) } if (master) master.gain.setTargetAtTime(1, ctx.currentTime, .03) }
 
 export function hush() {
   if (voice) { voice.pause(); voice.done(); voice = null }

@@ -36,6 +36,7 @@ let told = false // the learner has heard this step's line to its end
 let wanted = false, declined = false // the learner opened the camera in this visit, or closed it
 let idleTalk = 0 // clips in a row that were not meant for the guru
 let echoes = 0 // times the guru took its own voice for the learner's
+let retold = null // the step whose line was started again after a question
 let cutIn = null // what to do when the learner starts playing before the guru has finished. Without it the guru only stops and waits.
 let following = false // the learner is playing a tune, and every note already has a use
 let holding = false // the learner is playing, and the guru waits for the end of it
@@ -389,7 +390,7 @@ async function practiseSight(mine, ms) {
 function mirror() {
   const on = camera.hasVideo()
   $('lesson').classList.toggle('seeing', on)
-  if (on) $('scene').append(camera.canvas); else camera.canvas.remove()
+  if (on) $('scene').append(camera.picture); else camera.picture.remove()
 }
 
 function ground(place) {
@@ -496,8 +497,8 @@ async function showStep(again = false) {
   await calm(again ? 1500 : step.kind === 'sing' ? 3000 : 700)
   if (mine === turn) session.playing ? begin() : move(1)
 }
-// The guru can be cut short only in the steps where the learner plays. While it explains or shows, it finishes its line: any stray
-// sound used to start that step again, and it never ended. Questions are heard there between the lines, or with the button.
+// A note cuts the guru short only in the steps where the learner plays. While it explains or shows, any stray sound used to start that
+// step again, and it never ended. Words are heard in every step: the guru pauses, and if they were not meant for it, the line goes on.
 const canCutIn = () => ['play', 'tune'].includes(session.current.kind) || !!SOUNDS[session.current.check]
 function joinIn() {
   if (session.current.span) return heard => playTune(heard)
@@ -659,7 +660,6 @@ async function listenAlways() {
 // Someone spoke. Hold everything, find out what was meant, then act on it or go on as if nothing had happened.
 async function attend(spoken = false) {
   if (busy || !lesson?.doubts || $('lesson').hidden || (spoken && idleTalk >= CROWD)) return
-  if (spoken && !canCutIn() && (isSpeaking() || isPlaying())) return log('speech ignored', {why: 'the guru is teaching'})
   const me = busy = ++words, handsFree = ears.isOpen(), loud = isSpeaking() || isPlaying(), before = $('note').textContent
   const seeing = !$('checks').hidden
   const doing = paused ? 'paused' : isSpeaking() ? 'speaking' : isPlaying() ? 'playing' : running?.listening || following ? 'waiting' : seeing ? 'checking' : 'idle'
@@ -701,6 +701,9 @@ async function attend(spoken = false) {
   act(reply)
 }
 async function act({action, question, note, part, answer, locale}) {
+  // A question in the middle of the guru's line: the line is told again, but only once, so that nothing can hold the learner in one step.
+  const cut = !told && !running, here = lesson.lessonId + '/' + session.step
+  if (cut && action === 'answer') { if (retold === here) told = true; retold = here }
   const inTurn = !!running, before = told, said = `${ui.youAsked}: ${question}`
   const back = () => inTurn ? takeTurn(true) : showStep(action.startsWith('play_') ? 'heard' : before)
   const waiting = session.current.check === 'camera' && !camera.isOpen() && !refused, open = () => { leave(); openCamera(turn) }
