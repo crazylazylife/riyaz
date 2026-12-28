@@ -24,6 +24,7 @@ Lessons are written in 10 Indian languages and English. Change the language unde
 | Bulbul (`bulbul:v4-flash`) | The guru's voice: lesson lines, corrections and answers |
 | Saaras (`saaras:v4`) | Turns a learner's spoken question into text and detects its language |
 | Sarvam 105B (`sarvam-105b-conversations`) | Answers questions, words the coaching and translated the beta lessons |
+| Token Factory (`gemma4`, Gemma 4 31B) | Looks back at the day's practice: what went wrong, what took longer and a plan for tomorrow |
 
 Sarvam Translate (`mayura:v1`) drafted the beta lesson titles, most of which we then rewrote. The running app does not use it. Pitch and posture are measured in the browser, without Sarvam.
 

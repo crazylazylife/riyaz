@@ -4,6 +4,7 @@ import {extname, join, normalize} from 'node:path'
 import {LESSONS, buildLesson, catalog, content, hasContent} from './lessons/index.mjs'
 import {MAX_SECONDS, clipSeconds} from './src/doubts.mjs'
 import {fileReply} from './src/files.mjs'
+import {validDay} from './src/review.mjs'
 import {loadEnv, services} from './src/setup.mjs'
 import {validAttempt, validTutorAttempt} from './src/validate.mjs'
 import {keyCookie, validKey} from './src/visitors.mjs'
@@ -37,7 +38,7 @@ async function body(req) {
 }
 
 // A plain (req, res) handler, so the main app can mount /tutorial/ and /api/ on its own origin.
-export function createHandler({speech, coach, doubts, budget, sarvam, visitors, logs = null, open = false}, {perMinute = visitors.perMinute, now = Date.now} = {}) {
+export function createHandler({speech, coach, doubts, review, budget, sarvam, visitors, logs = null, open = false}, {perMinute = visitors.perMinute, now = Date.now} = {}) {
   Object.assign(visitors, {perMinute, now})
   const limitRate = (req, cost) => { if (!visitors.allow(req, cost)) throw new HttpError(429, 'Too many attempts, wait a moment') }
   const locale = q => {
@@ -71,6 +72,14 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
       limitRate(req)
       if (!doubts.ready(mine)) throw new HttpError(503, 'Doubts are unavailable')
       try { return json(await doubts.ask(clip, {lessonId: lesson.id, step, locale: l, voice: q.get('voice'), doing: q.get('doing'), called: q.get('called') === '1', own: q.get('own') === '1', follow: q.get('follow') === '1', same: q.get('same') === '1', sarvam: mine})) } catch (e) { console.warn('doubt: ' + e.message); logs?.server('doubt: ' + e.message); refused(); throw new HttpError(503, 'Doubts are unavailable') }
+    }
+    // A look back at today's practice, from counts and seconds.
+    if (url.pathname === '/api/tutor/review') {
+      if (req.method !== 'POST') throw new HttpError(405, 'Use POST')
+      const l = locale(q), day = validDay(await body(req))
+      if (!day) throw new HttpError(400, 'Not a day of practice')
+      limitRate(req, 4)
+      try { return json(await review.write(day, {locale: l, voice: q.get('voice'), sarvam: mine})) } catch (e) { console.warn('review: ' + e.message); logs?.server('review: ' + e.message); refused(); throw new HttpError(503, 'The review is unavailable') }
     }
     // Session logs, only while developing on our own machine. On the public link this does not exist.
     if (url.pathname === '/api/tutor/log' && logs) {

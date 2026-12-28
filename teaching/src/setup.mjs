@@ -4,6 +4,7 @@ import {join} from 'node:path'
 import {Budget} from './budget.mjs'
 import {Coach} from './coach.mjs'
 import {Doubts} from './doubts.mjs'
+import {Review} from './review.mjs'
 import {Sarvam} from './sarvam.mjs'
 import {Logs} from './logs.mjs'
 import {Speech} from './speech.mjs'
@@ -38,5 +39,5 @@ export function services({open = process.env.RIYAZ_PUBLIC === '1', lasting = !!(
   const speech = new Speech(join(data, 'speech'), sarvam, fileURLToPath(new URL('../voices', import.meta.url)))
   const visitors = new Visitors({sarvam, budget, daily: limit('SARVAM_VISITOR_CREDITS', open ? 8 : Infinity), proxied: open})
   // logs: a folder for session logs. On the public link there are none, whatever was asked for.
-  return {open, logs: logs && !open ? new Logs(logs) : null, visitors, budget, sarvam, speech, doubts: new Doubts({sarvam, speech}), coach: new Coach({sarvam, speech, file: join(data, 'cues.json'), rewrite, log})}
+  return {open, logs: logs && !open ? new Logs(logs) : null, visitors, budget, sarvam, speech, doubts: new Doubts({sarvam, speech}), review: new Review({speech, log}), coach: new Coach({sarvam, speech, file: join(data, 'cues.json'), rewrite, log})}
 }

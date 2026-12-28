@@ -1,6 +1,8 @@
 import {fields, flute, groundOf, guitar} from './diagrams.mjs'
 import * as camera from './camera.mjs'
 import * as ears from './ears.mjs'
+import {Diary, dayOf, lastPlan, savePlan} from './diary.mjs'
+import {notesView, planView, timeView} from './review.mjs'
 import {log, logging, warn} from './log.mjs'
 import {practise as listenHere} from './practice.mjs'
 import {KEYS, nearestKey} from './keys.mjs'
@@ -22,6 +24,8 @@ try { const k = JSON.parse(localStorage.getItem(KEPT)) || {}; for (const n of ['
 const keep = () => { try { const {locale, saHz, follow, same, oneVoice, lefty, voices} = choice; localStorage.setItem(KEPT, JSON.stringify({locale, saHz, follow, guru: same ? oneVoice : null, lefty, voices})) } catch { } }
 const completed = new Map() // lesson id → 'done' | 'visited', this tab only
 let languages = [], ui = {}, lesson, session
+const diary = new Diary()
+let asked = 0 // when the note now due was asked for
 let turn = 0 // raised whenever the learner moves, so late audio and results are ignored
 let abort, practise = listenHere
 let busy = 0 // someone is talking, or the guru is deciding what was meant. Everything else waits.
@@ -153,6 +157,7 @@ async function settled() {
   keep()
   const changed = before !== state()
   if (!$('path').hidden) return changed && showPath()
+  if (!$('review').hidden) return changed && loadCourse().then(({lessons}) => showReview(lessons))
   if ($('lesson').hidden) return
   if (!changed) return showStep(where)
   try { await loadCourse() } catch (e) { $('problem').textContent = e.message; return }
@@ -160,8 +165,10 @@ async function settled() {
 }
 
 function screen(id) {
-  for (const s of ['setup', 'path', 'lesson']) $(s).hidden = s !== id
-  for (const b of ['where', 'prev', 'next', 'cam', 'ear']) $(b).hidden = id !== 'lesson'
+  if (id !== 'lesson') diary.stop()
+  for (const s of ['setup', 'path', 'review', 'lesson']) $(s).hidden = s !== id
+  for (const b of ['where', 'prev', 'next', 'cam', 'ear']) $(b).hidden = id !== 'lesson' && !(id === 'review' && b === 'where')
+  document.body.classList.toggle('looking', id === 'review')
   $('problem').textContent = ''
   scrollTo(0, 0)
 }
@@ -211,9 +218,47 @@ async function showPath() {
     li.append(b)
     return li
   }))
+  showToday(lessons)
   screen('path')
   camera.prepare().catch(e => warn('Tracking could not be prepared.', e))
 }
+
+/* ---------- looking back at today ---------- */
+function showToday(lessons) {
+  const plan = lastPlan(choice.instrument), due = plan && plan.day < dayOf() && plan.locale === choice.locale && plan.review.plan.every(p => lessons.some(l => l.lessonId === p.lesson)), some = diary.hasSomething(choice.instrument)
+  $('today').hidden = !due && !some
+  $('todayTitle').hidden = $('todayPlan').hidden = !due
+  $('todayTitle').textContent = ui.planToday; $('todayPlan').replaceChildren(...due ? planView(plan.review.plan, ui, id => openLesson(id)) : [])
+  $('lookBack').hidden = !some; $('lookBack').textContent = ui.reviewAsk
+  $('lookBack').onclick = () => { unlock(); showReview(lessons) }
+}
+// The dots and times come from this browser. The words and the plan are asked for once, and again only when there is more practice to look at.
+async function showReview(lessons) {
+  leave(); screen('review')
+  const mine = turn, day = diary.summary(choice.instrument), key = JSON.stringify([day, choice.locale]), names = Object.assign({}, ...lessons.map(l => l.noteNames)), notes = diary.tries(choice.instrument)
+  for (const [id, text] of [['reviewTitle', 'review'], ['slipsTitle', 'slips'], ['slowTitle', 'slow'], ['planTitle', 'plan'], ['hearReview', 'reviewHear'], ['sent', 'reviewSent']]) $(id).textContent = ui[text]
+  const show = r => {
+    $('slipNotes').replaceChildren(...notesView(notes, names, ui, r?.slips)); $('slipNotes').hidden = !notes.length
+    $('slipHold').replaceChildren(...(r?.slips || []).filter(s => s.about.startsWith('hold:')).map(s => Object.assign(document.createElement('li'), {textContent: s.text})), ...r && !r.slips.length ? [Object.assign(document.createElement('li'), {textContent: ui.noSlips})] : [])
+    $('times').replaceChildren(...timeView(day.parts, lessons)); $('slowText').textContent = r?.slow || ''
+    $('tomorrow').hidden = !r; $('plan').replaceChildren(...r ? planView(r.plan, ui, id => openLesson(id)) : [])
+    $('openingText').textContent = r?.opening || ui.reviewWait; $('hearReview').hidden = !r?.speechUrl
+    $('hearReview').onclick = () => isSpeaking() ? hush() : speak(r.speechUrl)
+  }
+  const kept = lastPlan(choice.instrument)
+  if (kept?.key === key) return show(kept.review)
+  show(null)
+  try {
+    const r = await fetch('/api/tutor/review?' + new URLSearchParams({locale: choice.locale, voice: choice.voice}), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(day), signal: AbortSignal.timeout(90000)})
+    if (!r.ok) throw Error(r.status)
+    const review = await r.json()
+    savePlan(choice.instrument, {day: dayOf(), locale: choice.locale, key, review})
+    log('review', {slips: review.slips.map(s => s.about), plan: review.plan.map(p => p.lesson)})
+    if (mine === turn && !$('review').hidden) show(review)
+  } catch (e) { if (mine === turn) $('openingText').textContent = e.message === '402' ? ui.keyRefused : ui.reviewFail }
+}
+document.addEventListener('visibilitychange', () => document.hidden ? diary.pause() : !$('lesson').hidden && !paused && diary.resume())
+addEventListener('pagehide', () => diary.pause())
 
 /* ---------- lesson ---------- */
 async function openLesson(id, step = 0, again = false) {
@@ -259,6 +304,7 @@ function showCam() {
   $('cam').textContent = on ? ui.camOn : ui.camOff
   $('cam').setAttribute('aria-pressed', on)
 }
+const UNSEEN = new Set(['hands', 'face', 'flute']) // out of the picture, which is no mistake in the hold
 const SETTLE = 1200
 const SHAPED = ['show', 'play', 'reflect', 'tune'] // steps in which a note is formed with the hands
 // What matters now, most important first. While the learner only listens or sings, the flute is followed and nothing is corrected.
@@ -322,6 +368,7 @@ async function nextFrame(mine) {
 // Says the tip that the arrow is already showing, when the arrow alone was not enough.
 function spokenTip(waited) {
   const key = guide.items.length && performance.now() - guide.tuned > 500 && !sight.now?.unseen && sight.toSay(performance.now(), {waited})
+  if (key && tips()?.[key] && !UNSEEN.has(key)) diary.corrected(lesson.instrument, key)
   return key ? tips()?.[key] : null
 }
 // Time to try a position with the arrows. It ends early once nothing needs correcting.
@@ -420,6 +467,7 @@ async function showStep(again = false) {
   }))
   $('garland').hidden = !session.playing && !step.span; $('garland').classList.toggle('tune', !!step.span)
   log('step', {at: session.step, kind: step.kind, check: step.check, again, camera: camera.hasVideo(), tracking: camera.canSee(), microphone: camera.isOpen(), ears: ears.isOpen()})
+  diary.visit(choice.instrument, lesson.lessonId, session.step)
   watchFor(step); showCam()
   stepNote()
   draw(step.note || lesson.targets[step.span?.[0] || 0]?.note)
@@ -569,6 +617,7 @@ async function showCheck(step, mine, again) {
       else if (advice) {
         asked = advice.unseen ? advice.item : null
         log('check advice', {step: step.check, ...advice, tries: tries + 1})
+        if (!UNSEEN.has(advice.key) && lesson.checks[advice.key]) diary.corrected(lesson.instrument, advice.key)
         if (++tries > TRIES) { $('note').textContent = ui.unsure; onward(true); spokenAt = Infinity } else {
           speaking = true
           tell(lesson.checks[advice.key]).then(() => { speaking = false; spokenAt = performance.now() })
@@ -660,7 +709,7 @@ async function act({action, question, note, part, answer, locale}) {
     next_lesson: () => otherLesson(1), previous_lesson: () => otherLesson(-1), check_again: () => checkAgain(part),
     change_language: async () => { leave(); chooseLanguage(locale); radios($('languages'), 'locale', languages.map(l => [l.locale, l.label, l.beta && 'beta']), locale, chooseLanguage); keep(); await loadCourse(); openLesson(lesson.lessonId, session.step) },
     resume: () => waiting ? open() : session.playing ? begin() : showStep(before || paused),
-    pause: () => { leave(); told = before; paused = true; $('note').textContent = ui.paused; controls([ui.continue, () => session.playing ? begin() : showStep(before), true]) }
+    pause: () => { leave(); diary.pause(); told = before; paused = true; $('note').textContent = ui.paused; controls([ui.continue, () => session.playing ? begin() : showStep(before), true]) }
   }[action]
   if (simple) return simple()
   // The lesson stays on screen while the guru answers or plays.
@@ -808,6 +857,7 @@ async function playTune(heard = null, tries = 0) {
   const show = () => { guide.trying = performance.now(); showNotes(notes, follow.at, follow.missed); if (follow.goal) { draw(follow.goal.note); $('note').textContent = ui.follow } }
   show(); $('sky').style.setProperty('--garland', $('garland').offsetHeight + 'px'); $('sky').hidden = false; $('lesson').classList.add('hearing')
   following = guide.playing = true
+  let since = performance.now() // the last note played, right or wrong
   let helped = 0, waitFrom = performance.now(), before = null // before: the note just played, which may ring on
   // The guru helps with the note that is due. Playing that note cuts the help short, and it counts.
   const help = async give => {
@@ -828,7 +878,7 @@ async function playTune(heard = null, tries = 0) {
     if (!camera.isOpen()) { following = false; return showStep('heard') }
     const due = follow.goal, {hz, rms} = camera.listen(), result = follow.push({timeMs: now, hz, rms})
     showPitch(hz, follow.goal?.hz || hz)
-    if (result) { log('tune', {result, due: due.note, hz: Math.round(hz || 0), at: follow.at, of: notes.length}); waitFrom = now; if (result !== 'wrong') { helped = 0; explained.add(due.note); before = due.hz } show() } else if (hz) waitFrom = Math.max(waitFrom, now - 3000)
+    if (result) { log('tune', {result, due: due.note, hz: Math.round(hz || 0), at: follow.at, of: notes.length}); diary.note(lesson.instrument, due.note, {pass: result !== 'wrong', hz, want: due.hz, ms: now - since}); since = now; waitFrom = now; if (result !== 'wrong') { helped = 0; explained.add(due.note); before = due.hz } show() } else if (hz) waitFrom = Math.max(waitFrom, now - 3000)
     if (!follow.goal) break
     // A note that is new in this lesson: if it does not come by itself, the guru says which finger goes where.
     const hint = lesson.hints?.[follow.goal.note], ringing = hz && before && Math.abs(1200 * Math.log2(hz / before)) < 60
@@ -900,7 +950,7 @@ function showPitch(hz, target) {
 }
 async function takeTurn(withReference, previousHz = null, heard = null) {
   const mine = ++turn, goal = session.goal()
-  running = {previousHz, listening: false}; paused = false
+  running = {previousHz, listening: false}; paused = false; diary.resume(); asked = performance.now()
   showGarland(); draw(goal.note); $('note').textContent = ''
   controls(pause())
   cutIn = heard => takeTurn(false, null, heard)
@@ -954,7 +1004,9 @@ async function retune(pass, measured, goal) {
 async function finishTurn(pass, measured) {
   const mine = ++turn, goal = session.goal(), outcome = session.record(pass)
   if (running) running.listening = false
+  // A flute away from its chosen key is not the learner's mistake, so two such notes in a row are settled first.
   if (await retune(pass, measured, goal)) return
+  diary.note(lesson.instrument, goal.note, {pass, hz: measured && (measured.hz ?? null), want: goal.hz, ms: performance.now() - asked})
   if (mine !== turn) return
   showGarland()
   controls(pause())

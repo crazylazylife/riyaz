@@ -100,10 +100,12 @@ export function target(instrument, note, holdMs, saHz) {
   return {note, hz: Number((saHz * 2 ** (RATIO[note] / 12)).toFixed(2)), holdMs, holes: HOLES[note]}
 }
 
+// What each step is called on the page.
+const stepNames = (steps, t) => { let part = 0; return steps.map(([kind, , , check, more]) => more?.whole ? t['ui.whole'] : more?.span ? t['ui.part'].replace('{n}', ++part) : t['ui.' + check] || t['ui.' + kind]) }
 export function catalog(instrument, locale) {
   const t = content(locale)
   return LESSONS.filter(l => l.instrument === instrument)
-    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], section: l.section || 'basics', notes: l.phrase && !l.tune ? l.notes : [...new Set(l.notes)],
+    .map(l => ({lessonId: l.id, instrument, title: t[l.id + '.title'], section: l.section || 'basics', steps: stepNames(l.steps, t), notes: l.phrase && !l.tune ? l.notes : [...new Set(l.notes)],
       noteNames: Object.fromEntries(l.notes.map(n => [n, t['note.' + n]]))}))
 }
 

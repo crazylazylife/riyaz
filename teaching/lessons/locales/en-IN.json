@@ -239,5 +239,18 @@
   "ui.whole": "Whole tune",
   "ui.hearTune": "Hear it",
   "ui.hearSlow": "Hear it slowly",
-  "ui.follow": "Play each note when you are ready. I will wait."
+  "ui.follow": "Play each note when you are ready. I will wait.",
+  "ui.review": "Today's practice",
+  "ui.reviewAsk": "Look back at today's practice",
+  "ui.reviewWait": "Let me look back at your practice…",
+  "ui.slips": "What went wrong",
+  "ui.noSlips": "Nothing went wrong today.",
+  "ui.slow": "What took more time",
+  "ui.plan": "Practice plan for tomorrow",
+  "ui.planToday": "Your practice plan for today",
+  "ui.minutes": "{n} minutes",
+  "ui.rightOf": "{n} right out of {m}",
+  "ui.reviewHear": "Listen",
+  "ui.reviewFail": "I cannot write the plan just now. Your practice is below. Try again in a while.",
+  "ui.reviewSent": "Only the number of tries and the time go to Sarvam. No sound or video is sent."
 }

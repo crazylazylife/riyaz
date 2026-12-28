@@ -1,0 +1,42 @@
+/* Looking back at a day of practice, in the style of the first page: each note is a line, and the learner's tries are the tune around it. */
+@font-face{font-family:Anek;src:url(type/anek-latin.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+20-7E,U+A0,U+2013-2026}
+@font-face{font-family:Anek-devanagari;src:url(type/anek-devanagari-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+900-97F,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-bangla;src:url(type/anek-bangla-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+980-9FF,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-tamil;src:url(type/anek-tamil-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+B80-BFF,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-telugu;src:url(type/anek-telugu-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+C00-C7F,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-kannada;src:url(type/anek-kannada-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+C80-CFF,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-malayalam;src:url(type/anek-malayalam-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+D00-D7F,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-gujarati;src:url(type/anek-gujarati-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+A80-AFF,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-gurmukhi;src:url(type/anek-gurmukhi-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+A00-A7F,U+964-965,U+200C-200D}
+@font-face{font-family:Anek-odia;src:url(type/anek-odia-full.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+B00-B7F,U+964-965,U+200C-200D}
+:root{--anek:Anek,system-ui,sans-serif}
+:root:lang(hi){--anek:Anek,Anek-devanagari,system-ui,sans-serif}
+:root:lang(mr){--anek:Anek,Anek-devanagari,system-ui,sans-serif}
+:root:lang(bn){--anek:Anek,Anek-bangla,system-ui,sans-serif}
+:root:lang(ta){--anek:Anek,Anek-tamil,system-ui,sans-serif}
+:root:lang(te){--anek:Anek,Anek-telugu,system-ui,sans-serif}
+:root:lang(kn){--anek:Anek,Anek-kannada,system-ui,sans-serif}
+:root:lang(ml){--anek:Anek,Anek-malayalam,system-ui,sans-serif}
+:root:lang(gu){--anek:Anek,Anek-gujarati,system-ui,sans-serif}
+:root:lang(pa){--anek:Anek,Anek-gurmukhi,system-ui,sans-serif}
+:root:lang(od){--anek:Anek,Anek-odia,system-ui,sans-serif}
+body.looking{--peacock:#0b5358;--lac:#b3182b;--cane:#efc67c;--deep:#063a3f;--side:clamp(20px,4.4vw,72px);padding:0;background:var(--peacock);color:#fff;font:400 18px/1.5 var(--anek);overflow-x:clip}
+.looking header{padding:16px var(--side) 0}.looking header button{font:500 18px var(--anek);text-decoration:none}.looking header #home{font-size:30px;font-weight:700;font-stretch:115%}.looking header button:hover{text-decoration:underline}.looking #where{margin-left:auto}.looking header #set{margin-left:0!important}
+#review ol,#review ul{list-style:none;margin:0;padding:0}#review p{margin:0;text-wrap:pretty}#review>*{padding-inline:var(--side)}
+#review h1,#review h2{font-family:var(--anek);font-weight:750;letter-spacing:-.025em;margin:0;text-wrap:balance}:root:not(:lang(en)) #review :is(h1,h2){letter-spacing:0;line-height:1.2}
+#review h1{font-size:clamp(46px,9.4vw,136px);line-height:.92;font-stretch:108%;max-width:none;padding-top:clamp(20px,3vw,44px)}#review h2{font-size:clamp(32px,4.6vw,62px);line-height:1;font-stretch:108%;margin-bottom:clamp(22px,3vw,40px)}
+#opening{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;padding-block:22px clamp(36px,4.5vw,64px)}#opening p{flex:1 1 16em;max-width:36em;font-size:clamp(20px,2vw,26px);line-height:1.4}
+#hearReview{font:600 18px/1.2 var(--anek);min-height:54px;padding:6px 30px 2px;border:0;border-radius:27px;background:#fff;color:var(--deep);cursor:pointer}#hearReview:hover{background:var(--cane)}
+#slipBand{background:#fff;color:var(--deep);padding-block:clamp(44px,5.5vw,80px)}
+#slipNotes li{display:grid;grid-template-columns:clamp(84px,10vw,140px) minmax(0,1.5fr) minmax(0,1fr);gap:0 clamp(18px,3vw,44px);align-items:center}#slipNotes li+li{margin-top:10px}
+#slipNotes b{font-size:clamp(40px,5.4vw,76px);font-weight:750;line-height:1.1}#slipNotes svg{display:block;width:100%;height:130px;overflow:visible}#slipNotes small{display:block;font-size:18px;font-weight:700}
+.aimline{stroke:var(--lac);stroke-width:4;vector-effect:non-scaling-stroke}.tune{fill:none;stroke:#0b535833;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.hit{fill:var(--peacock)}.slip{fill:var(--lac)}.none{fill:#fff;stroke:var(--lac);stroke-width:3.5}
+#slipHold li{margin-top:22px;padding-top:20px;border-top:3px solid var(--peacock);font-size:20px;font-weight:500;max-width:44em}
+#timeBand{background:var(--lac);padding-block:clamp(44px,5.5vw,80px)}#timeBand>div{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:26px clamp(24px,5vw,80px)}#slowText{font-size:20px}
+#times li{display:grid;grid-template-columns:1fr auto;gap:5px 16px;margin-bottom:20px;font-weight:500}#times time{font-variant-numeric:tabular-nums;font-weight:700;font-size:21px}
+#times i{position:relative;grid-column:1/-1;height:26px;width:calc(var(--part)*100%);min-width:16px;border-radius:3px;overflow:hidden;background:linear-gradient(#7a4614 0,#d9a04a 12%,#fff0c4 32%,#efc67c 48%,#c98d3a 72%,#5c300b);box-shadow:0 6px 8px rgb(60 0 8/.4)}
+#times i::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='420'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0016 .16' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.17 0 0 0 0 0.03 0 2.6 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='1400' height='420' filter='url(%23g)'/%3E%3C/svg%3E") 0 0/1400px 100%;opacity:.7}#times i::after{content:"";position:absolute;inset:0 8px 0 auto;width:11px;background:repeating-linear-gradient(90deg,#7d0f1d 0 1.5px,#d32c40 1.5px 4px)}
+#tomorrow{padding-block:clamp(44px,5.5vw,80px) 40px}#tomorrow .plan{gap:0 clamp(24px,4vw,60px)}#tomorrow .plan button{border:0;border-top:6px solid var(--cane);background:none;color:inherit;padding:18px 0 24px;gap:8px;font:inherit}
+#tomorrow .plan small{color:var(--cane);font-size:22px;font-weight:700}#tomorrow .plan strong{font:700 clamp(25px,2.6vw,36px)/1.12 var(--anek)}#tomorrow .plan button:hover strong{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+#sent{padding-block:20px 28px;background:var(--deep);font-size:16px}#review{gap:0}
+@media(max-width:760px){#slipNotes li{grid-template-columns:auto 1fr;gap:0 18px;margin-bottom:26px}#slipNotes li>div{grid-column:1/-1}#slipNotes svg{height:104px}#timeBand>div{grid-template-columns:minmax(0,1fr)}}

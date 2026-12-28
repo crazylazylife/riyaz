@@ -128,6 +128,16 @@ The models load while the learner is still choosing a lesson. Every lesson with 
 - If the arrow is not enough, the guru says the matching line, at most twice in a step and not within 12 seconds of the last one.
 - These are estimates to guide the learner. They never decide whether a note passes, and never reach the coach. visionVerified stays false.
 
+## Looking back at today
+
+"Look back at today's practice", on the lesson list, shows how each try at a note went, which parts took longest, and a plan for tomorrow with three lessons to tap. The next day the plan is at the top of the list.
+
+- web/diary.mjs keeps the day in this browser only: the result of each try, seconds per step, and which corrections of the hold were given. It starts afresh each day. Time is counted while a lesson is open and not paused, ten minutes per step at most.
+- The dots and times are drawn from the diary. For the words and the plan, counts and seconds go to /api/tutor/review. src/review.mjs picks the weakest notes, the longest parts and the advice, and [Gemma 4 31B](https://docs.sarvam.ai/api/token-factory/models/gemma-4-31b.md) (`gemma4`) from Sarvam's Token Factory writes them in the learner's language and chooses the lessons.
+- A reply is refused if it leaves out a mistake, names an unknown lesson, writes digits or is in the wrong script. It is asked for once more, then the page shows the notes and times alone.
+- One review costs about 0.07 credits, measured on 28 Dec 2026. It is asked for only by the button, and again only after more practice. "Listen" buys speech for the main points.
+- Tried on sample days in English and Bengali, not yet on a learner's real day. No speaker has reviewed the other languages.
+
 ## Sarvam calls
 
 Lesson lines, tips and corrections are our own text, bought as speech once and then played from disk. Practising calls no chat model. SARVAM_REWRITE_TIPS=1 lets the model word corrections again. Everyday requests such as "next" or "play that again" are matched here after transcription. After five clips in a row that were not meant for the guru, listening rests until the learner taps it.
@@ -170,6 +180,7 @@ connectPractice(async ({lessonId, instrument, locale, voice, target, previousHz,
 | POST /api/tutor/coach?voice= | Same message in every language that has lessons |
 | GET /api/tutor/languages, /lessons, /lessons/{id} | Languages, lesson list, one lesson. saHz is required for graded flute lessons |
 | POST /api/tutor/ask?lesson=&step=&locale=&voice=&doing=&called= | Speech as a 16 kHz mono WAV, up to 20 seconds. Returns an action (or ignore), the words heard, and an answer, note or part when the action has one |
+| POST /api/tutor/review?locale=&voice= | A day's counts and seconds. Returns what went wrong, what took time and a plan |
 | POST, DELETE /api/tutor/key | Check and use a visitor's own Sarvam key, or remove it |
 | GET /api/tutor/usage | Credits spent and left today. On the public link only whether Sarvam is on |
 

@@ -6,6 +6,9 @@ export const PRICE = {ttsPerChar: 2 / 1000, sttPerSecond: 0.49 / 60, translatePe
 export const TTS_MODEL = 'bulbul:v4-flash'
 export const COACH_MODEL = 'sarvam-105b-conversations'
 export const WRITER_MODEL = 'sarvam-105b'
+// An open-weight model from Sarvam's Token Factory: Gemma 4 31B. It answers without reasoning unless asked to.
+export const FACTORY_MODEL = 'gemma4'
+const CHAT_PRICE = {[FACTORY_MODEL]: [35 / 1e6, 90 / 1e6]} // read 28 Dec 2026. The Sarvam models cost inputToken and outputToken.
 export const EAR_MODEL = 'saaras:v4'
 // Bulbul has no emotion setting. Temperature (up to 1) is what makes the delivery livelier.
 // Measured on one Bengali line (26 Dec 2026): 0.8 gave Roopa a pitch range of 10 semitones, 0.5 gave 7, and 1.0 gave 9.
@@ -76,15 +79,15 @@ export class Sarvam {
   }
 
   async chat(messages, {model, maxTokens, temperature, schema, kind, timeout}) {
-    const bytes = Buffer.byteLength(JSON.stringify(messages))
+    const bytes = Buffer.byteLength(JSON.stringify(messages)), [input, output] = CHAT_PRICE[model] || [PRICE.inputToken, PRICE.outputToken]
     const json = await this.post('/v2/chat/completions', {
       model, messages, temperature, max_tokens: maxTokens,
       response_format: {type: 'json_schema', json_schema: {name: 'reply', strict: true, schema}}
     }, {
       kind, timeout,
       // A token is never shorter than a byte, so this is an upper bound.
-      estimate: bytes * PRICE.inputToken + maxTokens * PRICE.outputToken,
-      actual: j => j.usage && j.usage.prompt_tokens * PRICE.inputToken + j.usage.completion_tokens * PRICE.outputToken
+      estimate: bytes * input + maxTokens * output,
+      actual: j => j.usage && j.usage.prompt_tokens * input + j.usage.completion_tokens * output
     })
     const text = json.choices?.[0]?.message?.content || ''
     return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
