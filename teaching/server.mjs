@@ -130,10 +130,11 @@ export function createHandler({speech, coach, doubts, budget, sarvam, visitors, 
     }
     if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found')
 
-    if (url.pathname === '/' || url.pathname === '/tutorial') { res.writeHead(302, {Location: '/tutorial/'}); return res.end() }
-    const [prefix, root] = MOUNTS.find(([p]) => url.pathname.startsWith(p)) || []
+    if (url.pathname === '/tutorial') { res.writeHead(302, {Location: '/tutorial/'}); return res.end() }
+    const asked = url.pathname === '/' ? '/tutorial/welcome.html' : url.pathname // the first page, which leads to the lessons
+    const [prefix, root] = MOUNTS.find(([p]) => asked.startsWith(p)) || []
     if (!prefix) throw new HttpError(404, 'Not found')
-    const rest = decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html'
+    const rest = decodeURIComponent(asked.slice(prefix.length)) || 'index.html'
     const file = normalize(join(root, rest.endsWith('/') ? rest + 'index.html' : rest))
     if (!file.startsWith(normalize(root)) || rest.split(/[\\/]/).some(p => p.startsWith('.')) || !TYPES[extname(file)]) throw new HttpError(404, 'Not found')
     let reply
@@ -161,7 +162,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const s = services({log: m => console.warn(m), logs: path('./.data/logs/')})
   const port = Number(process.env.PORT) || 8787, host = process.env.HOST || (s.open ? '0.0.0.0' : '127.0.0.1')
   createServer(createHandler(s)).listen(port, host, () => {
-    console.log(`Riyaz tutorial on http://${host}:${port}/tutorial/`)
+    console.log(`Riyaz on http://${host}:${port}/`)
     console.log(s.sarvam.ready() ? `Sarvam on. ${s.budget.left()} credits left today.` : 'Sarvam off. Lessons run with on-screen text and prepared corrections.')
     console.log(s.logs ? `Session logs in ${s.logs.dir}` : 'Session logs off.')
   })

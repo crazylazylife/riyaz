@@ -25,6 +25,16 @@
       <button class="primary">Begin</button>
     </div>
   </form>
+  <section id="ownKey" aria-labelledby="keyTitle">
+    <h2 id="keyTitle">Use your own Sarvam credits</h2>
+    <form id="keyForm">
+      <p id="keyWhy">Optional. Add your Sarvam API key and the guru runs on your credits, about half a credit for each spoken answer. Without it, lessons use a small number of shared credits.</p>
+      <label for="key">Sarvam API key</label>
+      <div><input id="key" type="password" autocomplete="off" spellcheck="false" required><button id="saveKey">Use this key</button><button type="button" id="dropKey" hidden>Remove key</button></div>
+      <p id="keyNote" role="status"></p>
+      <p id="keySafe">The key stays in this browser for up to 12 hours. It passes through our server to reach Sarvam, and we do not save it.</p>
+    </form>
+  </section>
 </main>
 
 <dialog id="settings" aria-labelledby="setTitle">
@@ -34,15 +44,6 @@
   <label class="tick"><input type="checkbox" id="same"> Keep the same voice in every language</label>
   <label class="tick"><input type="checkbox" id="follow"> Answer me in the language I speak</label>
   <label class="tick"><input type="checkbox" id="lefty"> I play guitar left-handed</label>
-  <details id="ownKey">
-    <summary>Use your own Sarvam key</summary>
-    <form id="keyForm">
-      <p>Optional. Everyone here shares a small number of credits each day. With your own key the guru uses your credits instead, about half a credit for each spoken answer. The key is kept in this browser for up to 12 hours. It passes through our server to reach Sarvam, and we do not save it.</p>
-      <label for="key">Sarvam API key</label>
-      <div><input id="key" type="password" autocomplete="off" spellcheck="false" required><button id="saveKey">Use this key</button><button type="button" id="dropKey" hidden>Remove key</button></div>
-      <p id="keyNote" role="status"></p>
-    </form>
-  </details>
   <button id="setDone">Done</button>
 </dialog>
 

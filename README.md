@@ -37,7 +37,7 @@ npm run test:all
 npm start
 ```
 
-Open [the tutorial](http://127.0.0.1:8787/tutorial/). Choose bansuri or guitar. Without a key the tutorial uses text and prepared corrections. See [Sarvam setup](teaching/README.md) for optional voice and live coaching. Stop the server with Ctrl+C.
+Open [Riyaz](http://127.0.0.1:8787/). Choose bansuri or guitar. Without a key the tutorial uses text and prepared corrections. See [Sarvam setup](teaching/README.md) for optional voice and live coaching. Stop the server with Ctrl+C.
 
 ## Developer tracking lab
 

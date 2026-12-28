@@ -12,7 +12,7 @@ npm start
 npm test
 ```
 
-Open [localhost:8787/tutorial](http://127.0.0.1:8787/tutorial/). Without a key, lessons run with on-screen text and the learner judges each note by ear. To turn on the guru's voice and live corrections, copy .env.example to .env, add SARVAM_API_KEY and restart. Tests use a pretend Sarvam and spend nothing.
+Open [localhost:8787](http://127.0.0.1:8787/) for the first page, which leads to the lessons at /tutorial/. Without a key, lessons run with on-screen text and the learner judges each note by ear. To turn on the guru's voice and live corrections, copy .env.example to .env, add SARVAM_API_KEY and restart. Tests use a pretend Sarvam and spend nothing.
 
 ## Spending credits
 
@@ -25,7 +25,7 @@ npm run prepare-content -- translate ta-IN te-IN
 npm run prepare-content -- render hi-IN --lesson bansuri-sa-01
 ```
 
-Audition the voices before choosing defaults in src/voices.mjs. Have a speaker of each language review its lessons, including the hand-written Hindi and Bengali. `npm run prepare-content -- bundle` copies the lesson lines already bought into voices/, which ships with the app, so they cost nothing there. A deployed copy has its own ledger, so split the limit between them.
+Audition the voices before choosing defaults in src/voices.mjs. Have a speaker of each language review its lessons, including the hand-written Hindi and Bengali. `npm run prepare-content -- bundle` copies the lesson lines already bought into voices/, which ships with the app, so they cost nothing there. The greetings on the first page (web/greetings.mjs) must be among them, and a test checks that. A deployed copy has its own ledger, so split the limit between them.
 
 ## Public link on Railway
 
@@ -34,7 +34,7 @@ teaching/Dockerfile builds the whole app from the repository root. RIYAZ_PUBLIC=
 1. On the Hobby plan, make a project from this GitHub repository, branch main, with the root folder left as it is.
 2. Under Variables add `RAILWAY_DOCKERFILE_PATH` = `teaching/Dockerfile` and `SARVAM_API_KEY`. Type the key there yourself. Never commit it.
 3. Attach a volume at `/data`. It keeps the ledger. Without a volume the shared key is not used at all, because each restart would forget what was spent.
-4. Under Networking, generate a domain. The page is at /tutorial/. The camera and microphone need its https address.
+4. Under Networking, generate a domain. The first page is at / and the lessons are at /tutorial/. The camera and microphone need its https address.
 5. Set a spending limit in Railway's usage settings.
 
 | Limit on the public link | Default | Variable |
@@ -45,7 +45,7 @@ teaching/Dockerfile builds the whole app from the repository root. RIYAZ_PUBLIC=
 
 A visitor is known by network address (Railway's X-Real-IP), so people on one network share the 8. The count is in memory and starts again on a restart. We have not confirmed that the address cannot be faked, so the daily and total limits are the real protection. When credits run out, lessons go on with text and the bundled lines.
 
-Visitors can use their own Sarvam key, under Settings. The server checks it with an empty request, which Sarvam refuses before billing, and gives it back as a cookie that page scripts cannot read, for 12 hours. It is sent to this server with each request and used for that request only. It is never logged or written to disk, and neither is speech bought with it. Nothing is charged to our ledger.
+Visitors can use their own Sarvam key, on the page where they choose an instrument or under Settings. The server checks it with an empty request, which Sarvam refuses before billing, and gives it back as a cookie that page scripts cannot read, for 12 hours. It is sent to this server with each request and used for that request only. It is never logged or written to disk, and neither is speech bought with it. Nothing is charged to our ledger.
 
 ## Who does what
 

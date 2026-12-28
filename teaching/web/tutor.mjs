@@ -44,6 +44,8 @@ export function connectPractice(fn) { practise = fn }
 
 /* ---------- choosing ---------- */
 $('artBansuri').append(flute()); $('artGuitar').append(guitar())
+// The first page links here with the instrument already chosen.
+if (new URLSearchParams(location.search).get('instrument') === 'guitar') { choice.instrument = 'guitar'; document.querySelector('[name=instrument][value=guitar]').checked = true; $('tonic').hidden = true }
 function radios(field, name, options, picked, change) {
   const box = document.createElement('div')
   box.className = 'options'
@@ -112,8 +114,8 @@ $('choices').onsubmit = async e => {
   await showPath()
 }
 /* ---------- the learner's own Sarvam key: checked by the server, kept in a cookie this page cannot read ---------- */
-function showKey(own, text = own ? 'Your key is in use.' : '') {
-  $('key').parentElement.previousElementSibling.hidden = $('key').hidden = $('saveKey').hidden = own
+function showKey(own, text = own ? 'Your key is in use. The guru runs on your credits.' : '') {
+  document.querySelector('label[for=key]').hidden = $('keyWhy').hidden = $('key').hidden = $('saveKey').hidden = own
   $('dropKey').hidden = !own; $('keyNote').textContent = text
 }
 async function changeKey(options, text) {
@@ -127,7 +129,7 @@ async function changeKey(options, text) {
 }
 $('keyForm').onsubmit = e => { e.preventDefault(); changeKey({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: $('key').value.trim()})}) }
 $('dropKey').onclick = () => changeKey({method: 'DELETE'}, 'Removed. The shared credits are used again.')
-get('/api/tutor/usage').then(({own, logging: on}) => { logging(on); showKey(own); if (own) $('ownKey').open = true }).catch(() => logging(false))
+get('/api/tutor/usage').then(({own, logging: on}) => { logging(on); showKey(own) }).catch(() => logging(false))
 /* ---------- settings: open at any time, and a lesson goes on where it was ---------- */
 let before = '', where = false
 const state = () => [choice.locale, choice.voice, choice.lefty].join()
@@ -135,6 +137,7 @@ $('set').onclick = () => {
   before = state(); where = told
   $('follow').checked = choice.follow; $('same').checked = choice.same; $('lefty').checked = choice.lefty
   if (!$('lesson').hidden) { leave(); told = where }
+  $('settings').insertBefore($('ownKey'), $('setDone')) // the key form is on the first screen, and here while Settings is open
   choosing = true; $('settings').showModal()
 }
 $('same').onchange = e => { choice.same = e.target.checked; choice.oneVoice = choice.same ? GURU : null; chooseLanguage(choice.locale) }
@@ -146,6 +149,7 @@ $('settings').onclose = () => settled() // also closed with Escape. This event m
 async function settled() {
   if (!choosing) return
   choosing = false
+  $('setup').append($('ownKey'))
   keep()
   const changed = before !== state()
   if (!$('path').hidden) return changed && showPath()

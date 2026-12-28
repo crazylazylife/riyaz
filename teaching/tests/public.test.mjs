@@ -135,3 +135,17 @@ test('lesson lines shipped in voices/ cost nothing', async () => {
   assert.ok(steps.every(x => x.speechUrl))
   const r = await s.call(steps[0].speechUrl); assert.equal(r.status, 200); assert.ok((await r.arrayBuffer()).byteLength > 10000)
 })
+test('the first page leads to the lessons, and its greetings are free', async () => {
+  const s = await start(), page = await s.call('/')
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('content-type'), /text\/html/)
+  assert.match(await page.text(), /href="\/tutorial\/\?instrument=guitar"/)
+  assert.match(await (await s.call('/tutorial/')).text(), /id="keyForm"/)
+  const {GREETINGS} = await import('../web/greetings.mjs'), {VOICES} = await import('../src/voices.mjs')
+  assert.deepEqual(Object.keys(GREETINGS).sort(), Object.keys(VOICES).sort())
+  for (const [locale, [id, voice]] of Object.entries(GREETINGS)) {
+    const {steps: [first]} = await (await s.call(`/api/tutor/lessons/${id}?${new URLSearchParams({locale, voice, saHz: 440})}`)).json()
+    assert.equal((await s.call(first.speechUrl)).status, 200, locale)
+  }
+  assert.equal(s.up.calls.length, 0)
+})
