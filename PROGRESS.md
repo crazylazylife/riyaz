@@ -154,3 +154,5 @@ Read [AGENTS.md](AGENTS.md) for folder ownership and the shared log command. Lat
 - 29/12/2026, 00:10:03 IST · **teaching / done** — e973600: the learner's video now plays at the camera's own speed (30 a second in a browser test with a recorded clip, about 11 before) with the marks drawn over it as frames are measured. The learner can speak over the guru in every step: it pauses, acts on a request, and otherwise goes on where it stopped. 'Go to the next section' needs no model. Tracking code and contract unchanged. Root 24 and teaching 90 tests pass, plus browser runs with a simulated laptop speaker. Next: a live check in a real room.
 
 - 29/12/2026, 14:02:33 IST · **teaching / done** — c666ea6: README and first page now link the new 2 min 12 s demo video, built from real lesson recordings. Root 24 and teaching 90 tests pass. No Sarvam credits used.
+
+- 29/12/2026, 18:44:27 IST · **teaching / done** — 9ee493e: sample pricing page at /pricing, linked from the first page. 199 rupees a month for up to three instruments, 50 for each one more; sample only, no payment is taken. Root 24 and teaching 91 tests pass, live page checked. No Sarvam credits used.
