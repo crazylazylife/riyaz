@@ -12,7 +12,7 @@ npm start
 npm test
 ```
 
-Open [localhost:8787](http://127.0.0.1:8787/) for the first page, which leads to the lessons at /tutorial/. Without a key, lessons run with on-screen text and the learner judges each note by ear. To turn on the guru's voice and live corrections, copy .env.example to .env, add SARVAM_API_KEY and restart. Tests use a pretend Sarvam and spend nothing.
+Open [localhost:8787](http://127.0.0.1:8787/) for the first page, which leads to the lessons at /tutorial/. Sample prices are at /pricing; no payment is taken anywhere. Without a key, lessons run with on-screen text and the learner judges each note by ear. To turn on the guru's voice and live corrections, copy .env.example to .env, add SARVAM_API_KEY and restart. Tests use a pretend Sarvam and spend nothing.
 
 ## Spending credits
 

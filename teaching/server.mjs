@@ -140,7 +140,7 @@ export function createHandler({speech, coach, doubts, review, budget, sarvam, vi
     if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found')
 
     if (url.pathname === '/tutorial') { res.writeHead(302, {Location: '/tutorial/'}); return res.end() }
-    const asked = url.pathname === '/' ? '/tutorial/welcome.html' : url.pathname // the first page, which leads to the lessons
+    const asked = {'/': '/tutorial/welcome.html', '/pricing': '/tutorial/pricing.html'}[url.pathname] || url.pathname // the first page leads to the lessons, and the sample prices
     const [prefix, root] = MOUNTS.find(([p]) => asked.startsWith(p)) || []
     if (!prefix) throw new HttpError(404, 'Not found')
     const rest = decodeURIComponent(asked.slice(prefix.length)) || 'index.html'

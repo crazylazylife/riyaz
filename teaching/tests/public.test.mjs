@@ -135,6 +135,13 @@ test('lesson lines shipped in voices/ cost nothing', async () => {
   assert.ok(steps.every(x => x.speechUrl))
   const r = await s.call(steps[0].speechUrl); assert.equal(r.status, 200); assert.ok((await r.arrayBuffer()).byteLength > 10000)
 })
+test('sample prices: three instruments share one price, and the page says nothing is charged', async () => {
+  const s = await start(), page = await s.call('/pricing'), {priceOf, rupees} = await import('../web/pricing.mjs')
+  assert.equal(page.status, 200); assert.match(await page.text(), /Nothing is charged today/)
+  assert.match(await (await s.call('/')).text(), /href="\/pricing"/)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => priceOf(n)), [199, 199, 199, 249, 299, 349])
+  assert.equal(rupees(priceOf(3, true)), '₹1,990')
+})
 test('the first page leads to the lessons, and its greetings are free', async () => {
   const s = await start(), page = await s.call('/')
   assert.equal(page.status, 200)

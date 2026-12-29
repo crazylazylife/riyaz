@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5358">
+<title>Riyaz · Pricing</title>
+<meta name="description" content="Sample pricing for Riyaz. ₹199 a month for up to three instruments, ₹50 for each one more. The first lesson on each is free.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="/tutorial/type/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tutorial/welcome.css"><link rel="stylesheet" href="/tutorial/pricing.css">
+
+<header>
+  <a class="name" href="/">Riyaz</a>
+  <nav aria-label="Page"><a href="/pricing" aria-current="page">Pricing</a><a href="/tutorial/">Open lessons</a></nav>
+</header>
+
+<main>
+  <section id="price">
+    <p class="sample"><b>Sample prices.</b> Nothing is charged today, and every lesson is open.</p>
+    <h1><span id="amount">₹199</span></h1>
+    <div class="deal">
+      <p id="deal" aria-live="polite">a month, for up to three instruments</p>
+      <fieldset><legend>Pay</legend>
+        <label><input type="radio" name="pay" value="month" checked><span>Monthly</span></label>
+        <label><input type="radio" name="pay" value="year"><span>Yearly, 2 months free</span></label>
+      </fieldset>
+    </div>
+    <div id="flute" role="group" aria-label="How many instruments">
+      <div class="shade"></div>
+      <div class="cane"><i class="node" style="left:9%"></i><i class="thread" style="left:14%"></i><i class="thread thin" style="left:18.4%"></i><i class="mouth"></i><i class="thread" style="left:33%"></i><i class="node" style="left:87.5%"></i><i class="thread" style="left:90%"></i></div>
+      <div id="holes"></div>
+    </div>
+    <p class="how">How many instruments? Press a hole. The first three are ₹199 together, and each one more is ₹50 a month.</p>
+  </section>
+
+  <section id="plans">
+    <h2>Start free. Pay when you want the rest.</h2>
+    <table>
+      <thead><tr><td></td><th scope="col">Free</th><th scope="col">Riyaz <span id="plan">₹199 a month</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Lessons</th><td>The first one on each instrument</td><td>Every lesson and tune on your instruments</td></tr>
+        <tr><th scope="row">Checks your notes and hold</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Languages</th><td>All 11</td><td>All 11</td></tr>
+        <tr><th scope="row">Spoken answers from the guru</th><td>10 to try</td><td>About 150 a month</td></tr>
+        <tr><th scope="row">Daily review and plan</th><td>No</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+    <a class="go" href="/tutorial/">Try the first lesson</a>
+  </section>
+
+  <section id="asks">
+    <h2>Before you choose</h2>
+    <dl>
+      <div><dt>Which instruments are ready?</dt><dd>Bansuri and guitar. A third would join the ₹199 plan at no extra cost. Ukulele, harmonium and keyboard are the first ideas; none has been started.</dd></div>
+      <div><dt>What if I use up my answers?</dt><dd>Your lessons carry on with the guru’s voice, and your notes and hold are still checked. Only new spoken answers wait until next month.</dd></div>
+      <div><dt>Can I use my own Sarvam key?</dt><dd>Yes. Add it on the lessons page and the guru answers on your own credits.</dd></div>
+      <div><dt>Is GST included?</dt><dd>Yes. The price you see would be the price you pay.</dd></div>
+    </dl>
+  </section>
+</main>
+<footer><p>Riyaz means daily practice.</p><a href="https://github.com/crazylazylife/riyaz" target="_blank" rel="noopener">Code on GitHub</a></footer>
+<script type="module" src="/tutorial/pricing.mjs"></script>
+</html>
