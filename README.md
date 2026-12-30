@@ -4,7 +4,7 @@ Riyaz teaches beginner bansuri and guitar through a single browser tutorial. It 
 
 [Guitar tracking plan](docs/GUITAR-TRACKING.md) · [Shared progress](PROGRESS.md) · [Agent ownership](AGENTS.md) · [Integration API](contracts/README.md) · [Teaching handoff](teaching/README.md) · [Scope](docs/SCOPE.md) · [Tests](docs/FIELD-TEST.md) · [Hackathon](docs/HACKATHON.md) · [Update drafts](updates/README.md)
 
-**[Watch the demo video](https://drive.google.com/file/d/1aObLqVncg9jF8EBDz7u4avTN9OcAtKxu/view)**
+**[Watch the demo video](https://drive.google.com/file/d/1krmq7VfDZ55WztFDRcTyXcAitGaQuq1n/view)**
 
 ## Languages
 
